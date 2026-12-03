@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="am" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ለአንቺ የተዘጋጀ ልዩ ስጦታ ✨</title>
+
+  <!-- Google Fonts: Amharic + English Romantic Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Noto+Sans+Ethiopic:wght@300;400;500;600;700&family=Noto+Serif+Ethiopic:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Floating Hearts & Wish Lanterns Background Layer -->
+  <div id="floatingHearts" class="floating-hearts" aria-hidden="true"></div>
+  <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+
+  <!-- Minimal Floating Top Controls (No Navbar) -->
+  <div class="floating-top-controls">
+    <button
+      id="openCustomizerBtn"
+      class="floating-edit-btn"
+      type="button"
+      title="ስሞችን፣ ደብዳቤን እና ሌሎችንም አስተካክል (Customize)"
+      aria-label="ገጹን አስተካክል"
+    >
+      ⚙️ <span>አስተካክል</span>
+    </button>
+    <button
+      id="themeToggle"
+      class="floating-theme-btn"
+      type="button"
+      title="ገጽታ ቀይር (Light / Dark Romantic)"
+      aria-label="ገጽታ ቀይር"
+    >
+      🌙
+    </button>
+  </div>
+
+  <!-- =========================================================
+       INITIAL 5-MINUTE SUSPENSE COUNTDOWN GATE
+       ========================================================= -->
+  <section id="suspenseGate" class="suspense-gate" aria-live="polite">
+    <div class="suspense-card">
+      <div class="suspense-pill">🔒 በትዕግስት የሚከፈት ልዩ ስጦታ</div>
+      <h1 id="suspenseTitle" class="suspense-title"></h1>
+      <p id="suspenseSubtitle" class="suspense-subtitle"></p>
+
+      <div class="countdown-ring-wrap">
+        <div class="countdown-clock">
+          <span id="suspenseClock" class="clock-digits">05:00</span>
+          <span class="clock-caption">ደቂቃ • ሰከንድ ቀርቷል</span>
+        </div>
+        <div class="suspense-progress-track">
+          <div id="suspenseProgressBar" class="suspense-progress-bar"></div>
+        </div>
+      </div>
+
+      <p id="suspenseTeaser" class="suspense-teaser"></p>
+
+      <div class="suspense-music-box">
+        <p class="suspense-music-hint">🎵 ጊዜው እስኪደርስ የምትወጂውን ሙዚቃ ስሚ ወይም ከስልክሽ ጨምሪ፦</p>
+        <div class="suspense-music-actions">
+          <button id="gatePrevBtn" class="icon-btn" type="button" aria-label="ቀዳሚ ሙዚቃ">⏮</button>
+          <button id="gatePlayBtn" class="btn btn-primary btn-sm" type="button">
+            ▶ ሙዚቃ አጫውት
+          </button>
+          <button id="gateNextBtn" class="icon-btn" type="button" aria-label="ቀጣይ ሙዚቃ">⏭</button>
+          <label for="musicFileInput" class="btn btn-outline btn-sm upload-label">
+            🎧 ተወዳጅ ሙዚቃ ጨምሪ (MP3)
+          </label>
+        </div>
+        <span id="gateTrackName" class="gate-track-name"></span>
+      </div>
+
+      <button id="suspenseUnlockBtn" class="btn btn-primary btn-lg hidden" type="button">
+        ✨ ጊዜው ደርሷል — የልቤን ዓለም ክፈቺ! ❤️
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MAIN EXPERIENCE (One Interactive Step Revealed at a Time)
+       ========================================================= -->
+  <div id="mainExperience" class="hidden">
+    <!-- 5-SECOND SUSPENSE TRANSITION VEIL BETWEEN SECTIONS -->
+    <section id="sectionSuspense" class="section-suspense hidden" aria-live="polite">
+      <div class="section-suspense-card">
+        <div class="suspense-pulse-heart">💖</div>
+        <span class="suspense-pill">⏳ ቀጣዩ ሚስጥር በመከፈት ላይ...</span>
+        <h2 id="nextStepPreviewTitle" class="section-suspense-title">ትንሽ ታገሺ...</h2>
+        <div id="sectionSuspenseSec" class="section-suspense-sec">5</div>
+        <p class="section-suspense-sub">ሰከንድ ቀርቷል — ሁሉም ክፍሎች አንድ በአንድ በትዕግስት ይከፈታሉ ✨</p>
+        <div class="suspense-progress-track">
+          <div id="sectionSuspenseBar" class="suspense-progress-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <main id="storyMain">
+      <!-- STEP 1: HERO SECTION -->
+      <section id="hero" class="hero-section story-step" data-step="0" data-step-title="መግቢያ ❤️">
+        <div class="hero-glow"></div>
+        <div class="container hero-content">
+          <span id="heroBadge" class="hero-badge"></span>
+          <h1 id="heroTitle" class="hero-title"></h1>
+          <p id="heroSubtitle" class="hero-subtitle"></p>
+
+          <div class="hero-actions">
+            <button id="startJourneyBtn" class="btn btn-primary btn-lg" type="button">
+              <span id="heroCtaText"></span>
+            </button>
+          </div>
+
+          <p class="step-hint-note">✨ እያንዳንዱ ክፍል አንድ በአንድ ከ 5 ሰከንድ መጠበቂያ በኋላ ይከፈታል ✨</p>
+        </div>
+      </section>
+
+      <!-- STEP 2: DEDICATED MUSIC STAGE -->
+      <section id="musicStage" class="section section-tinted story-step hidden" data-step="1" data-step-title="🎵 የሙዚቃ መድረክ">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">🎵 ምዕራፍ 2 • የሙዚቃ መድረክ</span>
+            <h2 class="section-title">የአንቺ ተወዳጅ ሙዚቃዎች</h2>
+            <p class="section-desc">
+              የምትወጂውን ሙዚቃ ከዝርዝሩ ምረጪ ወይም ከስልክሽ/ኮምፒውተርሽ በቀጥታ ጨምረሽ አዳምጪ
+            </p>
+          </div>
+
+          <div class="music-stage-card">
+            <div class="turntable-col">
+              <div id="vinylDisc" class="vinyl-disc">
+                <div class="vinyl-grooves"></div>
+                <div class="vinyl-label">
+                  <span>❤️</span>
+                  <small>LOVE FM</small>
+                </div>
+              </div>
+              <div class="stage-equalizer" id="stageEqualizer" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+
+            <div class="player-col">
+              <div class="now-playing-meta">
+                <span class="now-playing-badge">🎶 አሁን እየተጫወተ ያለው</span>
+                <h3 id="stageTrackTitle"></h3>
+                <p id="stageTrackArtist"></p>
+              </div>
+
+              <div class="seek-row">
+                <span id="currentTimeText">0:00</span>
+                <input id="seekSlider" type="range" min="0" max="100" value="0" aria-label="የሙዚቃ ጊዜ" />
+                <span id="durationTimeText">0:00</span>
+              </div>
+
+              <div class="stage-controls">
+                <button id="prevTrackBtn" class="icon-btn" type="button" aria-label="ቀዳሚ ሙዚቃ">⏮</button>
+                <button id="stagePlayBtn" class="btn btn-primary" type="button">▶ አጫውት</button>
+                <button id="nextTrackBtn" class="icon-btn" type="button" aria-label="ቀጣይ ሙዚቃ">⏭</button>
+                <div class="volume-wrap">
+                  <span>🔊</span>
+                  <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="ድምፅ" />
+                </div>
+              </div>
+
+              <div class="playlist-header">
+                <strong>የሙዚቃ ዝርዝር (Playlist)</strong>
+                <label for="musicFileInput" class="btn btn-sm btn-outline upload-label">
+                  ➕ የእሷን ተወዳጅ ሙዚቃ ጨምሪ
+                </label>
+              </div>
+              <ul id="playlistList" class="playlist-list"></ul>
+            </div>
+          </div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 2 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር ክፈቺ (5 ሰከንድ) ✨ ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: INTERACTIVE LOVE LETTER -->
+      <section id="letter" class="section story-step hidden" data-step="2" data-step-title="💌 የልቤ ደብዳቤ">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">💌 ምዕራፍ 3 • ከልቤ የመነጨ</span>
+            <h2 class="section-title">የልቤን እውነት የሚገልጽ ደብዳቤ</h2>
+            <p class="section-desc">ፖስታውን በመንካት ደብዳቤውን ክፈቺው</p>
+          </div>
+
+          <div class="envelope-stage">
+            <div id="envelopeWrapper" class="envelope-wrapper" role="button" tabindex="0" aria-label="የፍቅር ደብዳቤ ክፈት">
+              <div class="envelope-back"></div>
+              <div class="envelope-flap"></div>
+              <div class="envelope-front"></div>
+              <div class="wax-seal">❤️</div>
+              <p class="envelope-prompt">ለመክፈት እዚህ ንኪ ✉️</p>
+            </div>
+
+            <article id="letterPaper" class="letter-paper hidden">
+              <div class="letter-header-deco">❦ 💌 ❦</div>
+              <p id="letterGreeting" class="letter-greeting"></p>
+              <div id="letterBody" class="letter-body"></div>
+              <div class="letter-footer">
+                <p id="letterClosing" class="letter-closing"></p>
+                <p id="letterSignature" class="letter-signature"></p>
+              </div>
+              <div class="letter-controls">
+                <button id="skipTypewriterBtn" class="btn btn-sm btn-outline" type="button">
+                  ሙሉውን በአንድ ጊዜ አሳይ
+                </button>
+                <button id="replayLetterBtn" class="btn btn-sm btn-ghost" type="button">
+                  🔄 እንደገና አንብቢ
+                </button>
+                <button id="closeEnvelopeBtn" class="btn btn-sm btn-ghost" type="button">
+                  ✉️ ፖስታውን ዝጊ
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 3 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር ክፈቺ (5 ሰከንድ) ✨ ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: MY WISHES FOR OUR FUTURE IN AMHARIC (Locked Mystery Cards) -->
+      <section id="wishes" class="section section-tinted story-step hidden" data-step="3" data-step-title="🌟 የወደፊት ምኞቴ">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">🌟 ምዕራፍ 4 • ስለ ወደፊታችን ያለኝ ሕልም</span>
+            <h2 class="section-title">ለወደፊት አብረን እንዲሆን የምመኘው</h2>
+            <p class="section-desc">ከጎኔ ብትሆኚ በጋራ ልንኖረው የምመኘው ውብ ሕይወት (እያንዳንዱን ሚስጥራዊ ምኞት ነክተሽ ክፈቺ ✨)</p>
+            <button id="sendLanternBtn" class="btn btn-sm btn-outline mt-sm" type="button">
+              🏮 ለወደፊታችን ምኞት ወደ ሰማይ ላኪ
+            </button>
+          </div>
+
+          <div id="wishesGrid" class="wishes-grid"></div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 4 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር ክፈቺ (5 ሰከንድ) ✨ ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 5: LOVE COUNTER & MEMORY TIMELINE -->
+      <section id="counter" class="section story-step hidden" data-step="4" data-step-title="⏳ የትዝታ ጉዞ">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">⏳ ምዕራፍ 5 • የቆይታችን ቆጣሪ</span>
+            <h2 class="section-title">አንቺን ካወቅኩሽ ቀን ጀምሮ ያለፈው ጊዜ</h2>
+            <p class="section-desc">እያንዳንዷ ሰከንድ አንቺን በማሰብ ያለፈች ውብ ጊዜ ናት</p>
+          </div>
+
+          <div class="counter-grid" aria-live="polite">
+            <div class="counter-card">
+              <span id="cntYears" class="counter-num">0</span>
+              <span class="counter-label">ዓመታት</span>
+            </div>
+            <div class="counter-card">
+              <span id="cntMonths" class="counter-num">0</span>
+              <span class="counter-label">ወራት</span>
+            </div>
+            <div class="counter-card">
+              <span id="cntDays" class="counter-num">0</span>
+              <span class="counter-label">ቀናት</span>
+            </div>
+            <div class="counter-card">
+              <span id="cntHours" class="counter-num">0</span>
+              <span class="counter-label">ሰዓታት</span>
+            </div>
+            <div class="counter-card">
+              <span id="cntMinutes" class="counter-num">0</span>
+              <span class="counter-label">ደቂቃዎች</span>
+            </div>
+            <div class="counter-card highlight">
+              <span id="cntSeconds" class="counter-num">0</span>
+              <span class="counter-label">ሰከንዶች</span>
+            </div>
+          </div>
+
+          <div class="subsection-header">
+            <h3>📸 የትዝታ እና የወደፊት ጉዞአችን</h3>
+          </div>
+          <div id="timelineGrid" class="timeline-grid"></div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 5 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር ክፈቺ (5 ሰከንድ) ✨ ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 6: LOVE QUOTES -->
+      <section id="quotes" class="section section-tinted story-step hidden" data-step="5" data-step-title="💬 የፍቅር ጥቅሶች">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">💬 ምዕራፍ 6 • የልብ ቃላት</span>
+            <h2 class="section-title">የፍቅር ጥቅሶች (Love Quotes)</h2>
+            <p class="section-desc">አንቺን ሳስብ ወደ አእምሮዬ የሚመጡ ውብ ቃላት</p>
+          </div>
+
+          <div class="quote-showcase">
+            <button id="prevQuoteBtn" class="quote-nav-btn" type="button" aria-label="ቀዳሚ ጥቅስ">‹</button>
+            <div class="quote-card">
+              <div class="quote-mark">“</div>
+              <blockquote id="activeQuoteText" class="quote-text"></blockquote>
+              <div id="quoteDots" class="quote-dots"></div>
+            </div>
+            <button id="nextQuoteBtn" class="quote-nav-btn" type="button" aria-label="ቀጣይ ጥቅስ">›</button>
+          </div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 6 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር ክፈቺ (5 ሰከንድ) ✨ ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 7: 10 REASONS WHY I LOVE YOU -->
+      <section id="reasons" class="section story-step hidden" data-step="6" data-step-title="🌹 10 ምክንያቶች">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">🌹 ምዕራፍ 7 • 10 የፍቅር ካርዶች</span>
+            <h2 class="section-title">የምወድሽ 10 ምክንያቶች</h2>
+            <p class="section-desc">እያንዳንዱን ካርድ ስትነኪው አንድ የምወድሽበትን ምክንያት ያሳይሻል</p>
+            <button id="flipAllReasonsBtn" class="btn btn-sm btn-outline mt-sm" type="button">
+              ✨ ሁሉንም ካርዶች ግለጪ
+            </button>
+          </div>
+
+          <div id="reasonsGrid" class="reasons-grid"></div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 7 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር ክፈቺ (5 ሰከንድ) ✨ ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 8: INTERACTIVE HEART TAPPER & LOVE COUPONS -->
+      <section id="coupons" class="section section-tinted story-step hidden" data-step="7" data-step-title="🎟️ የፍቅር ኩፖኖች">
+        <div class="container">
+          <div class="heart-tap-box">
+            <h3>💖 ልቤን ንኪው — ለአንቺ ያለኝን ቃል ተቀበዪ!</h3>
+            <button id="heartTapBtn" class="big-heart-btn" type="button" aria-label="ልብ ንኪ">
+              ❤️
+            </button>
+            <p id="heartComplimentText" class="heart-compliment-text">
+              እዚህ ላይ ያለውን ልብ በተደጋጋሚ ንኪው... ✨
+            </p>
+            <span class="heart-tap-count">የፍቅር ንክኪ: <strong id="heartTapCount">0</strong></span>
+          </div>
+
+          <div class="section-header">
+            <span class="section-tag">🎟️ ምዕራፍ 8 • ልዩ ስጦታዎች</span>
+            <h2 class="section-title">የፍቅር ኩፖኖች (Love Coupons)</h2>
+            <p class="section-desc">በፈለግሽው ጊዜ መጠቀም የምትችዪባቸው ልዩ ኩፖኖች</p>
+          </div>
+
+          <div id="couponsGrid" class="coupons-grid"></div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 8 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር ክፈቺ (5 ሰከንድ) ✨ ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 9: ROMANTIC GAMES (Including Scratch Cards) -->
+      <section id="games" class="section story-step hidden" data-step="8" data-step-title="🎮 የፍቅር ጨዋታዎች">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">🎮 ምዕራፍ 9 • አዝናኝ የፍቅር ጨዋታዎች</span>
+            <h2 class="section-title">አብረን እንጫወት፣ የልቤ ንግሥት!</h2>
+            <p class="section-desc">መንኮራኩሩን አሽከርክሪ፣ የወርቅ ካርዶቹን ፍቀጪ፣ ጥያቄዎቹን መልሺ፣ ወይም ካርዶቹን አገናኚ</p>
+          </div>
+
+          <div class="game-tabs" role="tablist">
+            <button class="game-tab active" data-game="wheel" role="tab" aria-selected="true" type="button">
+              🎡 የፍቅር መንኮራኩር
+            </button>
+            <button class="game-tab" data-game="scratch" role="tab" aria-selected="false" type="button">
+              🪙 ፍቀጪና እዪው (Scratch Cards)
+            </button>
+            <button class="game-tab" data-game="quiz" role="tab" aria-selected="false" type="button">
+              ❓ ምን ያህል ታውቂኛለሽ?
+            </button>
+            <button class="game-tab" data-game="memory" role="tab" aria-selected="false" type="button">
+              🃏 የፍቅር ካርድ ፍለጋ
+            </button>
+          </div>
+
+          <!-- Game 1: Spin the Wheel -->
+          <div id="game-wheel" class="game-panel active">
+            <div class="wheel-layout">
+              <div class="wheel-stage">
+                <div class="wheel-pointer" aria-hidden="true">▼</div>
+                <canvas id="wheelCanvas" width="420" height="420" aria-label="የፍቅር መንኮራኩር"></canvas>
+                <button id="spinWheelBtn" class="wheel-center-btn" type="button">
+                  አሽከርክሪ!
+                </button>
+              </div>
+              <div class="wheel-info">
+                <h3>🎡 የፍቅር ዕድል መንኮራኩር (8 ምርጫዎች)</h3>
+                <p>መሃሉ ላይ ያለውን <strong>"አሽከርክሪ!"</strong> የሚለውን ቁልፍ ተጫኚና ዛሬ የደረሰሽን የፍቅር ስጦታ ተቀበዪ!</p>
+                <ul id="wheelLegend" class="wheel-legend"></ul>
+                <button id="spinWheelBtn2" class="btn btn-primary" type="button">
+                  ✨ መንኮራኩሩን አሽከርክሪ
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Game 2: Scratch Cards -->
+          <div id="game-scratch" class="game-panel">
+            <div class="scratch-box">
+              <div class="scratch-header">
+                <span class="scratch-tag">ጨዋታ 2</span>
+                <h3>ፍቀጪና እዪው (Scratch Cards) 🪙</h3>
+                <p>የወርቅ ሽፋኑን እየፋቅሽ ከስሩ የተደበቁትን 3 የፍቅር ሰርፕራይዞች ግለጪ!</p>
+              </div>
+              <div id="scratchGrid" class="scratch-grid"></div>
+              <div class="scratch-actions">
+                <button id="resetScratchBtn" class="btn btn-sm btn-outline" type="button">
+                  🔄 ካርዶቹን እንደገና ሸፍኚ
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Game 3: Love Quiz -->
+          <div id="game-quiz" class="game-panel">
+            <div class="quiz-box">
+              <div class="quiz-progress-wrap">
+                <span id="quizProgressLabel">ጥያቄ 1 ከ 6</span>
+                <div class="quiz-progress-bar">
+                  <div id="quizProgressFill" class="quiz-progress-fill"></div>
+                </div>
+              </div>
+
+              <div id="quizQuestionArea">
+                <h3 id="quizQuestionText" class="quiz-question"></h3>
+                <div id="quizOptions" class="quiz-options"></div>
+                <div id="quizFeedback" class="quiz-feedback hidden"></div>
+                <button id="quizNextBtn" class="btn btn-primary hidden" type="button">
+                  ቀጣይ ጥያቄ ➜
+                </button>
+              </div>
+
+              <div id="quizResultArea" class="quiz-result hidden">
+                <div class="result-emoji">🏆❤️</div>
+                <h3 id="quizScoreTitle"></h3>
+                <p id="quizScoreDesc"></p>
+                <button id="quizRestartBtn" class="btn btn-outline" type="button">
+                  🔄 እንደገና ሞክሪ
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Game 4: Memory Match -->
+          <div id="game-memory" class="game-panel">
+            <div class="memory-box">
+              <div class="memory-toolbar">
+                <span>ሙከራዎች (Moves): <strong id="memoryMoves">0</strong></span>
+                <span>የተገናኙ (Matched): <strong id="memoryMatches">0 / 6</strong></span>
+                <button id="memoryRestartBtn" class="btn btn-sm btn-outline" type="button">
+                  🔄 አዲስ ጨዋታ
+                </button>
+              </div>
+              <div id="memoryGrid" class="memory-grid"></div>
+              <div id="memoryWinMsg" class="memory-win hidden">
+                🎉 ጎበዝ የኔ ፍቅር! ሁሉንም በፍጥነት አገናኘሽ! ❤️
+              </div>
+            </div>
+          </div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 9 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር ክፈቺ (5 ሰከንድ) ✨ ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 10: HER REPLY / FEELINGS BOX -->
+      <section id="reply" class="section section-tinted story-step hidden" data-step="9" data-step-title="✍️ የአንቺ መልስ">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">✍️ ምዕራፍ 10 • የአንቺ መልስ</span>
+            <h2 class="section-title">ለእኔ የሚሰማሽን ጻፊልኝ</h2>
+            <p class="section-desc">ስሜትሽን ምረጪና አጭር መልዕክት ጽፈሽ Copy አድርገሽ ላኪልኝ</p>
+          </div>
+
+          <div class="reply-card">
+            <div class="mood-pills" id="moodPills">
+              <button class="mood-pill active" data-mood="🥰 ልቤ ተነክቷል" type="button">🥰 ልቤ ተነክቷል</button>
+              <button class="mood-pill" data-mood="😊 በጣም ደስ ብሎኛል" type="button">😊 በጣም ደስ ብሎኛል</button>
+              <button class="mood-pill" data-mood="🤔 እያሰብኩበት ነው" type="button">🤔 እያሰብኩበት ነው</button>
+              <button class="mood-pill" data-mood="❤️ እኔም እወድሃለሁ" type="button">❤️ እኔም እወድሃለሁ</button>
+            </div>
+
+            <textarea
+              id="herReplyInput"
+              rows="3"
+              placeholder="ውድ፣ ይህንን ገጽ ሳየው የተሰማኝ ስሜት..."
+            ></textarea>
+
+            <div class="reply-actions">
+              <button id="saveReplyBtn" class="btn btn-primary" type="button">
+                📨 መልዕክቱን ቀጥታ ላኪልኝ
+              </button>
+              <button id="copyReplyBtn" class="btn btn-outline" type="button">
+                📋 ኮፒ አድርገሽ ላኪልኝ
+              </button>
+            </div>
+            <p id="replyStatus" class="reply-status hidden"></p>
+          </div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 10 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              ቀጣዩን ሚስጥር እዪ (5 ሰከንድ) 🔐 ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 11: SEALED SECRET VAULT (NEVER OPENS NOW) -->
+      <section id="vault" class="section story-step hidden" data-step="10" data-step-title="🔐 ሚስጥራዊ ሳጥን">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">🔐 ምዕራፍ 11 • የተዘጋ ሚስጥር</span>
+            <h2 class="section-title">ሚስጥራዊ የፍቅር ሳጥን</h2>
+          </div>
+
+          <div class="vault-card sealed">
+            <!-- Key State (Initially Visible) -->
+            <div id="vaultKeyPromptWrap" class="vault-key-stage">
+              <div class="vault-key-icon">🗝️</div>
+              <p id="vaultKeyPrompt" class="vault-key-prompt">ሚስጥራዊውን ሳጥን ለመክፈት ቁልፉን ተጫኚ</p>
+              <button id="vaultKeyBtn" class="btn btn-primary btn-lg vault-key-btn" type="button">
+                🗝️ ቁልፉን ነክተሽ ክፈቺ
+              </button>
+            </div>
+
+            <!-- Sealed Message (Hidden Until Key Is Clicked) -->
+            <div id="vaultSealedResult" class="vault-sealed-result hidden">
+              <div class="vault-lock-icon">🔒✨</div>
+              <p id="vaultLockedMessage" class="vault-sealed-message"></p>
+              <div class="vault-sealed-sub">⏳ ጊዜው ሲደርስ በራሱ ቀን ይከፈታል... ❤️</div>
+            </div>
+          </div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 11 ከ 12</span>
+            <button class="btn btn-primary step-next-btn" type="button">
+              የመጨረሻውን ጥያቄ እዪ (5 ሰከንድ) 💍 ➜
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 12 (FINAL CLIMAX AT THE END): ASKING FOR HER LOVE -->
+      <section id="proposal" class="section section-tinted story-step hidden" data-step="11" data-step-title="💍 የልቤ የመጨረሻ ጥያቄ">
+        <div class="container">
+          <div class="proposal-finale-card">
+            <div id="proposalTag" class="proposal-top-icons">💍 ❤️</div>
+            <h2 id="proposalTitle" class="proposal-finale-title"></h2>
+            <p id="proposalSubtitle" class="proposal-finale-subtitle"></p>
+
+            <div id="proposalPlayground" class="proposal-playground">
+              <button id="proposalYesBtn" class="btn btn-primary btn-lg proposal-yes-glow" type="button"></button>
+              <button id="proposalThinkBtn" class="proposal-dodge-btn" type="button"></button>
+            </div>
+
+            <div id="proposalResponse" class="proposal-response hidden"></div>
+          </div>
+
+          <div class="step-nav-bar">
+            <span class="step-counter">ክፍል 12 ከ 12 (መጨረሻ)</span>
+            <button id="restartJourneyBtn" class="btn btn-outline" type="button">
+              🔄 ጉዞውን ከመጀመሪያው አንብቢ
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container">
+        <p>በፍቅር እና በተስፋ የተሰራ ❤️ ለ<span id="footerHerName"></span> — ከ<span id="footerMyName"></span></p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Shared Hidden Audio & File Input -->
+  <audio id="bgAudio" preload="metadata"></audio>
+  <input id="musicFileInput" type="file" accept="audio/*" multiple class="hidden" />
+
+  <!-- Floating Mini Music Widget -->
+  <div id="musicWidget" class="music-widget">
+    <button id="musicToggleBtn" class="music-btn" type="button" aria-label="ሙዚቃ አጫውት / አቁም">
+      <span id="musicPlayIcon">▶</span>
+    </button>
+    <div class="music-meta">
+      <span id="musicTitleText" class="music-title"></span>
+      <div class="music-bars" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spin Wheel Prize Modal -->
+  <div id="prizeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalPrizeTitle">
+    <div class="modal-card">
+      <button id="closeModalBtn" class="modal-close" type="button" aria-label="ዝጋ">✕</button>
+      <div id="modalPrizeEmoji" class="modal-emoji">🎁</div>
+      <span class="modal-badge">✨ የደረሰሽ የፍቅር ስጦታ ✨</span>
+      <h3 id="modalPrizeTitle" class="modal-title"></h3>
+      <p id="modalPrizeDesc" class="modal-desc"></p>
+      <button id="modalClaimBtn" class="btn btn-primary" type="button">
+        💖 በደስታ ተቀብያለሁ!
+      </button>
+    </div>
+  </div>
+
+  <!-- Live Customizer Modal (Edit Names, Letter, Quotes, Quiz, Photos, Timers) -->
+  <div id="customizerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="customizerTitle">
+    <div class="customizer-card">
+      <div class="customizer-header">
+        <div>
+          <h3 id="customizerTitle">⚙️ የድረ-ገጹ ማስተካከያ (Live Editor)</h3>
+          <p>ስሞችን፣ ደብዳቤውን፣ ጥያቄዎችን እና ፎቶዎችን ቀይረህ ወዲያውኑ አስቀምጥ!</p>
+        </div>
+        <button id="closeCustomizerBtn" class="modal-close" type="button" aria-label="ዝጋ">✕</button>
+      </div>
+
+      <div class="customizer-tabs" role="tablist">
+        <button class="cust-tab active" data-ctab="names" type="button">👤 ስሞች እና ሰዓት</button>
+        <button class="cust-tab" data-ctab="letter" type="button">💌 መግቢያ እና ደብዳቤ</button>
+        <button class="cust-tab" data-ctab="proposal" type="button">💖 ጥያቄ እና ሳጥን</button>
+        <button class="cust-tab" data-ctab="lists" type="button">📝 ጥቅሶች፣ ምክንያቶች እና ፎቶ</button>
+        <button class="cust-tab" data-ctab="cloud" type="button">☁️ Cloud DB እና ሙዚቃ</button>
+      </div>
+
+      <div class="customizer-body">
+        <!-- Tab 1: Names & Timers -->
+        <div class="cust-panel active" data-cpanel="names">
+          <div class="form-grid-2">
+            <label class="field">
+              <span>የእሷ ስም (Her Name)</span>
+              <input id="edHerName" type="text" placeholder="ለምሳሌ: ሳራ" />
+            </label>
+            <label class="field">
+              <span>የአንተ ስም (Your Name)</span>
+              <input id="edMyName" type="text" placeholder="ለምሳሌ: ዳዊት" />
+            </label>
+            <label class="field">
+              <span>የተዋወቃችሁበት ቀን እና ሰዓት</span>
+              <input id="edStartDate" type="datetime-local" />
+            </label>
+            <label class="field">
+              <span>የመጀመሪያ መጠበቂያ (ደቂቃ)</span>
+              <input id="edSuspenseMin" type="number" min="0" max="60" step="0.5" />
+            </label>
+            <label class="field">
+              <span>የክፍሎች መካከል መጠበቂያ (ሰከንድ)</span>
+              <input id="edSectionSec" type="number" min="0" max="30" step="1" />
+            </label>
+            <label class="field">
+              <span>Telegram Bot Token (@BotFather)</span>
+              <input id="edTgToken" type="text" placeholder="1234567890:AAH..." />
+            </label>
+            <label class="field">
+              <span>Telegram Chat ID (@userinfobot)</span>
+              <input id="edTgChatId" type="text" placeholder="987654321" />
+            </label>
+            <label class="field">
+              <span>የአስተዳዳሪ PIN (እሷ እንዳትከፍተው — አማራጭ)</span>
+              <input id="edAdminPin" type="password" placeholder="ምሳሌ: 2026 (ባዶ ከሆነ ክፍት ነው)" />
+            </label>
+          </div>
+          <div class="cust-quick-actions">
+            <button id="edSkipGateBtn" class="btn btn-sm btn-outline" type="button">
+              ⏩ የ 5 ደቂቃውን መጠበቂያ አሁን ዝለል (ለሙከራ)
+            </button>
+            <button id="edRestartGateBtn" class="btn btn-sm btn-ghost" type="button">
+              ⏳ የ 5 ደቂቃውን ቆጣሪ እንደገና ጀምር
+            </button>
+            <button id="edTestTgBtn" class="btn btn-sm btn-outline" type="button">
+              🔔 ቴሌግራም ሞክር (Test)
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Hero & Love Letter -->
+        <div class="cust-panel" data-cpanel="letter">
+          <label class="field">
+            <span>የመግቢያ ዋና ርዕስ ({herName} ስሟን ያስገባል)</span>
+            <input id="edHeroTitle" type="text" />
+          </label>
+          <label class="field">
+            <span>የመግቢያ ንዑስ ርዕስ</span>
+            <textarea id="edHeroSubtitle" rows="2"></textarea>
+          </label>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>የደብዳቤ ሰላምታ</span>
+              <input id="edLetterGreeting" type="text" />
+            </label>
+            <label class="field">
+              <span>የደብዳቤ መዝጊያ</span>
+              <input id="edLetterClosing" type="text" />
+            </label>
+          </div>
+          <label class="field">
+            <span>የፍቅር ደብዳቤ ጽሑፍ (አዲስ አንቀጽ ለመለየት ባዶ መስመር/Enter ተጠቀም)</span>
+            <textarea id="edLetterBody" rows="6"></textarea>
+          </label>
+        </div>
+
+        <!-- Tab 3: Proposal & Sealed Vault -->
+        <div class="cust-panel" data-cpanel="proposal">
+          <label class="field">
+            <span>የፍቅር ጥያቄ ርዕስ ({herName} መጠቀም ይቻላል)</span>
+            <input id="edProposalTitle" type="text" />
+          </label>
+          <label class="field">
+            <span>የጥያቄው መግለጫ</span>
+            <input id="edProposalSubtitle" type="text" />
+          </label>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>"አዎ" ስትል የሚታይ መልስ</span>
+              <textarea id="edProposalYesResp" rows="2"></textarea>
+            </label>
+            <label class="field">
+              <span>"ላስብበት" ስትል የሚታይ መልስ</span>
+              <textarea id="edProposalThinkResp" rows="2"></textarea>
+            </label>
+          </div>
+          <label class="field">
+            <span>የተዘጋው ሚስጥራዊ ሳጥን መልዕክት</span>
+            <input id="edVaultMessage" type="text" />
+          </label>
+        </div>
+
+        <!-- Tab 4: Quotes, Reasons, Quiz, Photos -->
+        <div class="cust-panel" data-cpanel="lists">
+          <label class="field">
+            <span>የፍቅር ጥቅሶች (እያንዳንዱን ጥቅስ በአዲስ መስመር ጻፍ)</span>
+            <textarea id="edQuotes" rows="4"></textarea>
+          </label>
+          <label class="field">
+            <span>የምወድሽ 10 ምክንያቶች (እያንዳንዱን በአዲስ መስመር ጻፍ)</span>
+            <textarea id="edReasons" rows="4"></textarea>
+          </label>
+          <div class="ed-subbox">
+            <strong>📸 የትዝታ ፎቶዎች እና ጽሑፎች</strong>
+            <div id="edMemoriesList" class="ed-memories-list"></div>
+          </div>
+          <div class="ed-subbox">
+            <strong>❓ የ Quiz ጥያቄዎች</strong>
+            <div id="edQuizList" class="ed-quiz-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab 5: Cloud Database (Supabase), Music Upload & Responses -->
+        <div class="cust-panel" data-cpanel="cloud">
+          <div class="ed-subbox">
+            <strong>☁️ Supabase Cloud Database (ያለ Re-deploy በቀጥታ እንዲዘመን)</strong>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>Supabase Project URL</span>
+                <input id="edSbUrl" type="url" placeholder="https://xxxxxxxx.supabase.co" />
+              </label>
+              <label class="field">
+                <span>Supabase Anon Public Key</span>
+                <input id="edSbKey" type="text" placeholder="eyJhbGciOiJI..." />
+              </label>
+            </div>
+            <div class="cust-quick-actions">
+              <button id="edTestCloudBtn" class="btn btn-sm btn-outline" type="button">
+                🧪 Cloud ግንኙነት ሞክር
+              </button>
+              <button id="edCopySqlBtn" class="btn btn-sm btn-ghost" type="button">
+                📋 SQL Setup ኮፒ አድርግ
+              </button>
+            </div>
+            <p id="edCloudStatus" class="ed-cloud-status hidden"></p>
+          </div>
+
+          <div class="ed-subbox">
+            <strong>🎵 የእሷ ተወዳጅ ሙዚቃዎች (MP3 ወደ Cloud ጫን)</strong>
+            <div id="edMusicList" class="ed-memories-list"></div>
+          </div>
+
+          <div class="ed-subbox">
+            <div class="ed-item-row-top" style="justify-content:space-between">
+              <strong>📥 ከእሷ የደረሱ መልሶች (Database Responses)</strong>
+              <button id="edLoadResponsesBtn" class="btn btn-sm btn-outline" type="button">
+                🔄 መልሶችን አምጣ
+              </button>
+            </div>
+            <div id="edResponsesList" class="ed-responses-list">
+              <p class="ed-empty-note">Supabase ከተገናኘ በኋላ "መልሶችን አምጣ" ን ይጫኑ።</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="customizer-footer">
+        <button id="edResetBtn" class="btn btn-sm btn-ghost" type="button">🔄 ወደ መጀመሪያው መልስ</button>
+        <div class="customizer-footer-right">
+          <button id="edDownloadConfigBtn" class="btn btn-sm btn-outline" type="button">
+            ⬇️ config.js አውርድ
+          </button>
+          <button id="edSaveApplyBtn" class="btn btn-sm btn-primary" type="button">
+            ☁️ አስቀምጥ (Cloud + Local)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
