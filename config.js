@@ -392,8 +392,8 @@ window.LOVE_CONFIG = {
   // adminPin ካስገባህ (ለምሳሌ "2026") ⚙️ አስተካክል ሲነካ PIN ይጠይቃል (እሷ እንዳትቀይረው)
   adminPin: "",
   cloudDatabase: {
-    supabaseUrl: "",     // ለምሳሌ: "https://xxxxxxxxxxxx.supabase.co"
-    supabaseAnonKey: "", // ከ Supabase Project Settings -> API (anon public key)
+    supabaseUrl: "https://fxddqqnewfbtyzbezixi.supabase.co",
+    supabaseAnonKey: "sb_publishable_ETiYvKhha8CPatGwPWHmqg_JurtvZa6",
     tableName: "love_site_data",
     responsesTable: "love_responses",
     bucketName: "love-media",
