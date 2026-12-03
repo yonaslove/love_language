@@ -1775,11 +1775,14 @@ function getSbSettings(cfg) {
 }
 
 function sbHeaders(sb, extra = {}) {
-  return {
+  const headers = {
     apikey: sb.key,
-    Authorization: `Bearer ${sb.key}`,
     ...extra,
   };
+  if (!sb.key.startsWith("sb_publishable_")) {
+    headers.Authorization = `Bearer ${sb.key}`;
+  }
+  return headers;
 }
 
 async function cloudLoadConfig(cfg) {
