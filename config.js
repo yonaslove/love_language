@@ -175,6 +175,42 @@ window.LOVE_CONFIG = {
     "ብዙ ሰው ቆንጆ ሊሆን ይችላል፤ ነገር ግን እንደ አንቺ ልብን ሰላም የሚሰጥ የለም።",
   ],
 
+  // 9b. ግጥሞች እና ልዩ ስሜቶች (Poems, Condition Vibes: Text / Photo / Voice / Video)
+  vibeMoments: [
+    {
+      type: "text",
+      tag: "✍️ ግጥም • ስትናፍቂኝ",
+      title: "የምሽት ግጥም ለአንቺ",
+      text:
+        "ጨረቃ ስትወጣ ኮከብ ሲያበራ፣\n" +
+        "ስምሽ በልቤ ውስጥ በቀስታ ይጠራ።\n" +
+        "ዝምታ ቢነግሥም በዙሪያዬ ሁሉ፣\n" +
+        "ሳቅሽ ግን ይሰማል ከሩቅም ቢሉ።",
+      mediaUrl: "",
+    },
+    {
+      type: "voice",
+      tag: "🎙️ የድምፅ ስሜት (Voice)",
+      title: "ድምፄን ስሚው...",
+      text: "በ ⚙️ አስተካክል -> 🎭 ግጥም እና Vibe ውስጥ በቀጥታ ድምፅህን ቅዳ ወይም Voice ፋይል ጫን!",
+      mediaUrl: "",
+    },
+    {
+      type: "photo",
+      tag: "📸 የትዝታ ፎቶ Vibe",
+      title: "ይህን ቅጽበት አስታውሺ...",
+      text: "ይህን ፎቶ ሳየው ሁሌም ውስጤ ደስታ እና ሰላም ይሞላል።",
+      mediaUrl: "assets/photo1.jpg",
+    },
+    {
+      type: "video",
+      tag: "🎬 የቪዲዮ Vibe",
+      title: "ለአንቺ የተቀረጸ ቪዲዮ",
+      text: "በ ⚙️ አስተካክል -> 🎭 ግጥም እና Vibe ውስጥ ቪዲዮ ጫን ወይም የቪዲዮ ሊንክ አስገባ!",
+      mediaUrl: "",
+    },
+  ],
+
   // 10. የፍቅር መንኮራኩር (Romantic Spin the Wheel - 8 ምርጫዎች)
   wheelPrizes: [
     {

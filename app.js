@@ -134,6 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initTimeline(activeCfg.memories, saveAndRenderPhoto);
   const letterCtrl = initLoveLetter(getCfg);
   const quotesCtrl = initQuotes(activeCfg.quotes);
+  const vibesCtrl = initVibes(activeCfg.vibeMoments);
   const reasonsCtrl = initReasons(activeCfg.reasons);
   initHeartTapper(activeCfg);
   initCoupons(activeCfg.coupons);
@@ -157,6 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initTimeline(activeCfg.memories, saveAndRenderPhoto);
     letterCtrl.refresh(activeCfg);
     quotesCtrl.refresh(activeCfg.quotes);
+    vibesCtrl.refresh(activeCfg.vibeMoments);
     reasonsCtrl.refresh(activeCfg.reasons);
     scratchCtrl.refresh(activeCfg.scratchCards);
     quizCtrl.refresh(activeCfg.quizQuestions);
@@ -1222,6 +1224,148 @@ function initQuotes(initialQuotes) {
   };
 }
 
+/* ---------------- Poems & Multi-Format Vibe Board (Text / Photo / Voice / Video) ---------------- */
+function initVibes(initialVibes) {
+  const grid = document.getElementById("vibesGrid");
+  const modal = document.getElementById("vibeModal");
+  const closeBtn = document.getElementById("closeVibeModalBtn");
+  const mTag = document.getElementById("vibeModalTag");
+  const mTitle = document.getElementById("vibeModalTitle");
+  const mMedia = document.getElementById("vibeModalMedia");
+  const mText = document.getElementById("vibeModalText");
+
+  const typeMeta = {
+    text: { icon: "✍️", action: "ሙሉ ግጥሙን አንብቢ ✨" },
+    photo: { icon: "📸", action: "ፎቶውን በትልቁ እዪ ✨" },
+    voice: { icon: "🎙️", action: "ድምፁን ክፈቺ ✨" },
+    video: { icon: "🎬", action: "ቪዲዮውን ተመልከቺ ✨" },
+  };
+
+  function closeModal() {
+    modal.classList.add("hidden");
+    mMedia.innerHTML = "";
+  }
+
+  if (closeBtn && !closeBtn.dataset.bound) {
+    closeBtn.dataset.bound = "1";
+    closeBtn.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+  }
+
+  function toEmbedUrl(url) {
+    const ytMatch = String(url || "").match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+    if (ytMatch) {
+      return `https://www.youtube.com/embed/${ytMatch[1]}`;
+    }
+    return null;
+  }
+
+  function openVibe(item) {
+    mTag.textContent = item.tag || typeMeta[item.type]?.icon || "✨";
+    mTitle.textContent = item.title || "";
+    mText.textContent = item.text || "";
+    mMedia.innerHTML = "";
+
+    const url = String(item.mediaUrl || "").trim();
+    if (item.type === "photo" && url) {
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = item.title || "Vibe photo";
+      mMedia.appendChild(img);
+    } else if (item.type === "voice" && url) {
+      const aud = document.createElement("audio");
+      aud.controls = true;
+      aud.src = url;
+      mMedia.appendChild(aud);
+    } else if (item.type === "video" && url) {
+      const embed = toEmbedUrl(url);
+      if (embed) {
+        const ifr = document.createElement("iframe");
+        ifr.src = embed;
+        ifr.width = "100%";
+        ifr.height = "300";
+        ifr.style.border = "0";
+        ifr.style.borderRadius = "14px";
+        ifr.allowFullscreen = true;
+        mMedia.appendChild(ifr);
+      } else {
+        const vid = document.createElement("video");
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.src = url;
+        mMedia.appendChild(vid);
+      }
+    }
+
+    modal.classList.remove("hidden");
+  }
+
+  function render(list) {
+    if (!grid) return;
+    grid.innerHTML = "";
+    (list || []).forEach((item) => {
+      const meta = typeMeta[item.type] || typeMeta.text;
+      const card = document.createElement("article");
+      card.className = "vibe-card";
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+
+      const top = document.createElement("div");
+      top.className = "vibe-card-top";
+      top.innerHTML = `<span class="vibe-type-tag"></span><span class="vibe-open-pill">${meta.action}</span>`;
+      top.querySelector(".vibe-type-tag").textContent = item.tag || `${meta.icon} ${item.type}`;
+
+      const h3 = document.createElement("h3");
+      h3.textContent = item.title || "";
+
+      card.append(top, h3);
+
+      if (item.type === "photo" && item.mediaUrl) {
+        const img = document.createElement("img");
+        img.className = "vibe-thumb";
+        img.src = item.mediaUrl;
+        img.alt = item.title || "";
+        img.addEventListener("error", () => img.remove());
+        card.appendChild(img);
+      } else if (item.type === "voice" && item.mediaUrl) {
+        const aud = document.createElement("audio");
+        aud.className = "vibe-inline-audio";
+        aud.controls = true;
+        aud.src = item.mediaUrl;
+        aud.addEventListener("click", (e) => e.stopPropagation());
+        card.appendChild(aud);
+      }
+
+      if (item.text) {
+        const p = document.createElement("p");
+        p.className = "vibe-preview-text";
+        p.textContent = item.text;
+        card.appendChild(p);
+      }
+
+      card.addEventListener("click", () => openVibe(item));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openVibe(item);
+        }
+      });
+
+      grid.appendChild(card);
+    });
+  }
+
+  render(initialVibes || []);
+
+  return {
+    refresh(nextVibes) {
+      render(nextVibes || []);
+    },
+  };
+}
+
 /* ---------------- 10 Reasons Flip Cards ---------------- */
 function initReasons(initialReasons) {
   const grid = document.getElementById("reasonsGrid");
@@ -2040,6 +2184,8 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
   const edReasons = document.getElementById("edReasons");
   const edMemoriesList = document.getElementById("edMemoriesList");
   const edQuizList = document.getElementById("edQuizList");
+  const edVibesList = document.getElementById("edVibesList");
+  const edAddVibeBtn = document.getElementById("edAddVibeBtn");
 
   const edResetBtn = document.getElementById("edResetBtn");
   const edDownloadBtn = document.getElementById("edDownloadConfigBtn");
@@ -2048,6 +2194,7 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
   let draftMemories = [];
   let draftQuiz = [];
   let draftMusic = [];
+  let draftVibes = [];
 
   function setCloudStatus(msg) {
     if (!edCloudStatus) return;
@@ -2109,6 +2256,176 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
       });
 
       edMusicList.appendChild(row);
+    });
+  }
+
+  function renderVibeEditors() {
+    if (!edVibesList) return;
+    edVibesList.innerHTML = "";
+    draftVibes.forEach((vb, idx) => {
+      const row = document.createElement("div");
+      row.className = "ed-item-row";
+      row.innerHTML = `
+        <div class="ed-item-row-top">
+          <select data-vfield="type" aria-label="አይነት">
+            <option value="text">✍️ ግጥም / ጽሑፍ</option>
+            <option value="photo">📸 ፎቶ</option>
+            <option value="voice">🎙️ ድምፅ (Voice)</option>
+            <option value="video">🎬 ቪዲዮ</option>
+          </select>
+          <input type="text" data-vfield="tag" placeholder="ሁኔታ (ምሳሌ: 🌧️ ዝናብ ሲዘንብ)" style="flex:1; min-width:130px" />
+          <input type="text" data-vfield="title" placeholder="ርዕስ" style="flex:1.2; min-width:130px" />
+          <button type="button" class="btn btn-sm btn-ghost" data-vdel="${idx}" title="አጥፋ">🗑️</button>
+        </div>
+        <textarea rows="3" data-vfield="text" placeholder="ግጥሙን ወይም መልዕክቱን እዚህ ጻፍ..." style="width:100%; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); padding:0.45rem 0.65rem; font-family:inherit; font-size:0.84rem;"></textarea>
+        <div class="ed-item-row-top">
+          <input type="text" data-vfield="mediaUrl" placeholder="Media URL (ለፎቶ/ድምፅ/ቪዲዮ ወይም YouTube ሊንክ)" style="flex:1; min-width:180px" />
+          <label class="btn btn-sm btn-outline upload-label">
+            📁 ፋይል ጫን
+            <input type="file" accept="image/*,audio/*,video/*" class="hidden" data-vfile="${idx}" />
+          </label>
+          <button type="button" class="btn btn-sm btn-outline" data-vrec="${idx}">🎙️ ድምፅ ቅዳ</button>
+        </div>
+        <small class="ed-empty-note" data-vstat="${idx}"></small>
+      `;
+
+      row.querySelector('[data-vfield="type"]').value = vb.type || "text";
+      row.querySelector('[data-vfield="tag"]').value = vb.tag || "";
+      row.querySelector('[data-vfield="title"]').value = vb.title || "";
+      row.querySelector('[data-vfield="text"]').value = vb.text || "";
+      row.querySelector('[data-vfield="mediaUrl"]').value = vb.mediaUrl || "";
+
+      const statEl = row.querySelector(`[data-vstat="${idx}"]`);
+
+      row.querySelector('[data-vfield="type"]').addEventListener("change", (e) => {
+        draftVibes[idx].type = e.target.value;
+      });
+      row.querySelector('[data-vfield="tag"]').addEventListener("input", (e) => {
+        draftVibes[idx].tag = e.target.value;
+      });
+      row.querySelector('[data-vfield="title"]').addEventListener("input", (e) => {
+        draftVibes[idx].title = e.target.value;
+      });
+      row.querySelector('[data-vfield="text"]').addEventListener("input", (e) => {
+        draftVibes[idx].text = e.target.value;
+      });
+      row.querySelector('[data-vfield="mediaUrl"]').addEventListener("input", (e) => {
+        draftVibes[idx].mediaUrl = e.target.value;
+      });
+
+      row.querySelector(`[data-vdel="${idx}"]`).addEventListener("click", () => {
+        draftVibes.splice(idx, 1);
+        renderVibeEditors();
+      });
+
+      row.querySelector(`[data-vfile="${idx}"]`).addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const tempCfg = buildUpdatedConfig();
+
+        if (file.type.startsWith("image/") && !getSbSettings(tempCfg)) {
+          const compressed = await compressImageFile(file);
+          draftVibes[idx].type = "photo";
+          draftVibes[idx].mediaUrl = compressed;
+          renderVibeEditors();
+          return;
+        }
+
+        if (!getSbSettings(tempCfg)) {
+          statEl.textContent = "⚠️ ድምፅ/ቪዲዮ ለመጫን Cloud DB (Supabase) URL & Key መኖሩን ያረጋግጡ!";
+          return;
+        }
+
+        statEl.textContent = `⏳ "${file.name}" ወደ Cloud Storage በመጫን ላይ...`;
+        let uploadBlob = file;
+        if (file.type.startsWith("image/")) {
+          try {
+            const compressed = await compressImageFile(file);
+            uploadBlob = await (await fetch(compressed)).blob();
+          } catch {
+            uploadBlob = file;
+          }
+        }
+        const url = await cloudUploadFile(tempCfg, uploadBlob, `vibes/${file.name}`);
+        if (url) {
+          draftVibes[idx].mediaUrl = url;
+          if (file.type.startsWith("audio/")) draftVibes[idx].type = "voice";
+          else if (file.type.startsWith("video/")) draftVibes[idx].type = "video";
+          else if (file.type.startsWith("image/")) draftVibes[idx].type = "photo";
+          renderVibeEditors();
+        } else {
+          statEl.textContent = "❌ ፋይሉን መጫን አልተሳካም።";
+        }
+      });
+
+      const recBtn = row.querySelector(`[data-vrec="${idx}"]`);
+      let recorder = null;
+      let chunks = [];
+
+      recBtn.addEventListener("click", async () => {
+        if (recorder && recorder.state === "recording") {
+          recorder.stop();
+          recBtn.textContent = "⏳ በማዘጋጀት ላይ...";
+          return;
+        }
+
+        if (!navigator.mediaDevices || !window.MediaRecorder) {
+          statEl.textContent = "⚠️ ይህ Browser በቀጥታ ድምፅ መቅዳት አይደግፍም፤ '📁 ፋይል ጫን' ይጠቀሙ።";
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          chunks = [];
+          recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = (ev) => {
+            if (ev.data.size > 0) chunks.push(ev.data);
+          };
+          recorder.onstop = async () => {
+            stream.getTracks().forEach((t) => t.stop());
+            const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+            const tempCfg = buildUpdatedConfig();
+            if (getSbSettings(tempCfg)) {
+              statEl.textContent = "⏳ የተቀዳው ድምፅ ወደ Cloud በመጫን ላይ...";
+              const url = await cloudUploadFile(tempCfg, blob, `vibes/voice_${idx + 1}.webm`);
+              if (url) {
+                draftVibes[idx].type = "voice";
+                draftVibes[idx].mediaUrl = url;
+                renderVibeEditors();
+                return;
+              }
+            }
+            // Fallback to DataURL if small / offline
+            const reader = new FileReader();
+            reader.onload = () => {
+              draftVibes[idx].type = "voice";
+              draftVibes[idx].mediaUrl = String(reader.result || "");
+              renderVibeEditors();
+            };
+            reader.readAsDataURL(blob);
+          };
+          recorder.start();
+          recBtn.textContent = "⏹️ መቅዳት አቁም";
+          statEl.textContent = "🎙️ እየተቀዳ ነው... ሲጨርሱ 'መቅዳት አቁም' ይጫኑ";
+        } catch {
+          statEl.textContent = "❌ የማይክሮፎን ፍቃድ አልተሰጠም።";
+        }
+      });
+
+      edVibesList.appendChild(row);
+    });
+  }
+
+  if (edAddVibeBtn) {
+    edAddVibeBtn.addEventListener("click", () => {
+      draftVibes.push({
+        type: "text",
+        tag: "✍️ ግጥም • አዲስ ስሜት",
+        title: "አዲስ ግጥም / Vibe",
+        text: "",
+        mediaUrl: "",
+      });
+      renderVibeEditors();
     });
   }
 
@@ -2245,9 +2562,11 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     draftMemories = cloneData(cfg.memories || []);
     draftQuiz = cloneData(cfg.quizQuestions || []);
     draftMusic = cloneData(cfg.musicPlaylist || []);
+    draftVibes = cloneData(cfg.vibeMoments || []);
     renderMemoryEditors();
     renderQuizEditors();
     renderMusicEditors();
+    renderVibeEditors();
   }
 
   function buildUpdatedConfig() {
@@ -2293,6 +2612,7 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     next.memories = cloneData(draftMemories);
     next.quizQuestions = cloneData(draftQuiz);
     if (draftMusic.length > 0) next.musicPlaylist = cloneData(draftMusic);
+    next.vibeMoments = cloneData(draftVibes);
     return next;
   }
 
