@@ -1779,6 +1779,7 @@ function sbHeaders(sb, extra = {}) {
     apikey: sb.key,
     ...extra,
   };
+  // Legacy anon JWT keys use Authorization: Bearer; modern sb_publishable_ keys must NOT be sent as Bearer JWTs
   if (!sb.key.startsWith("sb_publishable_")) {
     headers.Authorization = `Bearer ${sb.key}`;
   }
