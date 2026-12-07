@@ -414,8 +414,10 @@ window.LOVE_CONFIG = {
     formspreeUrl: "",     // አማራጭ (https://formspree.io/f/xxxxxx)
   },
 
-  // 17. የአስተዳዳሪ PIN እና ነጻ Cloud Database (Supabase)
-  // adminPin ካስገባህ (ለምሳሌ "2026") ⚙️ አስተካክል ሲነካ PIN ይጠይቃል (እሷ እንዳትቀይረው)
+  // 17. የአስተዳዳሪ Password Hash, ሚስጥራዊ Share Token እና ነጻ Cloud Database (Supabase)
+  // adminPassHash የአስተዳዳሪ Password SHA-256 Hash ነው (በግልጽ ጽሑፍ አይቀመጥም)
+  adminPassHash: "6a6fe42e15ef92e397d0d1cc8abc39dffe3e1beca9071db6b96bfce8d85b1df4",
+  shareToken: "",
   adminPin: "",
   cloudDatabase: {
     supabaseUrl: "https://fxddqqnewfbtyzbezixi.supabase.co",

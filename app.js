@@ -3,6 +3,28 @@
    ============================================================ */
 
 const CUSTOM_CONFIG_KEY = "love_custom_config_v1";
+const ADMIN_SESSION_KEY = "love_admin_session_hash";
+
+async function sha256Hex(text) {
+  const bytes = new TextEncoder().encode(String(text || ""));
+  const buf = await window.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function generateShareToken() {
+  const bytes = new Uint8Array(14);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function buildShareUrl(token) {
+  const base = `${window.location.origin}${window.location.pathname}`.replace(/\/index\.html$/, "/");
+  return `${base}?love=${encodeURIComponent(token)}`;
+}
 
 function cloneData(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -66,135 +88,308 @@ function compressImageFile(file, maxDim = 760, quality = 0.82) {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   if (!window.LOVE_CONFIG) return;
 
   const DEFAULT_CONFIG = cloneData(window.LOVE_CONFIG);
   let activeCfg = cloneData(DEFAULT_CONFIG);
 
-  try {
-    const savedRaw = localStorage.getItem(CUSTOM_CONFIG_KEY);
-    if (savedRaw) {
-      const parsed = JSON.parse(savedRaw);
-      activeCfg = deepMerge(DEFAULT_CONFIG, parsed);
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlLoveToken = (urlParams.get("love") || "").trim();
 
-      // Upgrade old premature Hero defaults if still cached from earlier save
-      const oldSub =
-        "ይህ ገጽ ዝም ብሎ የተጻፈ ጽሑፍ አይደለም፤ ፍቅርሽን ስጠይቅሽ በልቤ ያለውን እውነተኛ ስሜት እና አብረን ስለምንኖረው ውብ ወደፊት የማቀርብልሽ ንጹህ ቃሌ ነው።";
-      if (activeCfg.hero?.subtitle === oldSub) {
-        activeCfg.hero.subtitle = DEFAULT_CONFIG.hero.subtitle;
-      }
-      if (activeCfg.hero?.ctaText === "የፍቅር ጉዟችንን ጀምሪ ✨") {
-        activeCfg.hero.ctaText = DEFAULT_CONFIG.hero.ctaText;
-      }
-      if (activeCfg.hero?.title === "እንኳን ወደ እኛ ዓለም በደህና መጣሽ፣ {herName}! ❤️") {
-        activeCfg.hero.title = DEFAULT_CONFIG.hero.title;
-      }
-      if (
-        activeCfg.suspenseSubtitle ===
-        "ይህ ለአንቺ ብቻ የተዘጋጀ ልዩ የፍቅር መልዕክት ነው። ጊዜው እስኪደርስ ድረስ ተወዳጅ ሙዚቃ እየሰማሽ በትዕግስት ጠብቂ... ❤️"
-      ) {
-        activeCfg.suspenseSubtitle = DEFAULT_CONFIG.suspenseSubtitle;
-      }
-      if (Array.isArray(activeCfg.suspenseTeasers) && activeCfg.suspenseTeasers.length <= 4) {
-        activeCfg.suspenseTeasers = cloneData(DEFAULT_CONFIG.suspenseTeasers);
-      }
-      stripOldDefaultTracks(activeCfg);
+  const privateAccessGate = document.getElementById("privateAccessGate");
+  const privateAdminForm = document.getElementById("privateAdminForm");
+  const privateAdminInput = document.getElementById("privateAdminInput");
+  const privateTogglePwBtn = document.getElementById("privateTogglePwBtn");
+  const privateAdminError = document.getElementById("privateAdminError");
+  const privateLoginSubmitBtn = document.getElementById("privateLoginSubmitBtn");
+  const privateTokenLoading = document.getElementById("privateTokenLoading");
+  const privateInvalidToken = document.getElementById("privateInvalidToken");
+  const floatingTopControls = document.getElementById("floatingTopControls");
+  const openCustomizerBtn = document.getElementById("openCustomizerBtn");
+  const copyQuickLinkBtn = document.getElementById("copyQuickLinkBtn");
+  const musicWidget = document.getElementById("musicWidget");
+
+  function upgradeLegacyConfig(cfg) {
+    const oldSub =
+      "ይህ ገጽ ዝም ብሎ የተጻፈ ጽሑፍ አይደለም፤ ፍቅርሽን ስጠይቅሽ በልቤ ያለውን እውነተኛ ስሜት እና አብረን ስለምንኖረው ውብ ወደፊት የማቀርብልሽ ንጹህ ቃሌ ነው።";
+    if (cfg.hero?.subtitle === oldSub) {
+      cfg.hero.subtitle = DEFAULT_CONFIG.hero.subtitle;
     }
-  } catch {
-    activeCfg = cloneData(DEFAULT_CONFIG);
+    if (cfg.hero?.ctaText === "የፍቅር ጉዟችንን ጀምሪ ✨") {
+      cfg.hero.ctaText = DEFAULT_CONFIG.hero.ctaText;
+    }
+    if (cfg.hero?.title === "እንኳን ወደ እኛ ዓለም በደህና መጣሽ፣ {herName}! ❤️") {
+      cfg.hero.title = DEFAULT_CONFIG.hero.title;
+    }
+    if (
+      cfg.suspenseSubtitle ===
+      "ይህ ለአንቺ ብቻ የተዘጋጀ ልዩ የፍቅር መልዕክት ነው። ጊዜው እስኪደርስ ድረስ ተወዳጅ ሙዚቃ እየሰማሽ በትዕግስት ጠብቂ... ❤️"
+    ) {
+      cfg.suspenseSubtitle = DEFAULT_CONFIG.suspenseSubtitle;
+    }
+    if (Array.isArray(cfg.suspenseTeasers) && cfg.suspenseTeasers.length <= 4) {
+      cfg.suspenseTeasers = cloneData(DEFAULT_CONFIG.suspenseTeasers);
+    }
+    stripOldDefaultTracks(cfg);
   }
-  window.LOVE_CONFIG = activeCfg;
 
-  const getCfg = () => activeCfg;
-
-  initTheme();
-  initFloatingHearts();
-  populateStaticContent(activeCfg);
-  const musicApi = initMusicSystem(activeCfg);
-  const suspenseCtrl = initSuspenseGate(activeCfg, musicApi);
-  const stepsCtrl = initSequentialSteps(activeCfg, musicApi);
-  const proposalCtrl = initProposal(activeCfg);
-  initFutureWishes(activeCfg);
-  async function saveAndRenderPhoto(idx, dataUrl) {
-    if (!activeCfg.memories[idx]) return;
-    let finalUrl = dataUrl;
-
-    if (getSbSettings(activeCfg) && dataUrl.startsWith("data:image")) {
-      try {
-        const res = await fetch(dataUrl);
-        const blob = await res.blob();
-        const uploadedUrl = await cloudUploadFile(activeCfg, blob, `photos/memory_${idx + 1}.jpg`);
-        if (uploadedUrl) finalUrl = uploadedUrl;
-      } catch {
-        // Fallback to compressed DataURL
-      }
-    }
-
-    activeCfg.memories[idx].image = finalUrl;
-    window.LOVE_CONFIG = activeCfg;
+  function loadLocalCachedConfig() {
     try {
-      localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(activeCfg));
+      const savedRaw = localStorage.getItem(CUSTOM_CONFIG_KEY);
+      if (!savedRaw) return null;
+      const parsed = JSON.parse(savedRaw);
+      const merged = deepMerge(DEFAULT_CONFIG, parsed);
+      upgradeLegacyConfig(merged);
+      return merged;
     } catch {
-      // Ignore storage quota errors
+      return null;
     }
-    cloudSaveConfig(activeCfg).catch(() => {});
-    initTimeline(activeCfg.memories, saveAndRenderPhoto);
-    launchConfetti(1);
   }
 
-  const counterCtrl = initLoveCounter(activeCfg.relationshipStartDate);
-  initTimeline(activeCfg.memories, saveAndRenderPhoto);
-  const letterCtrl = initLoveLetter(getCfg);
-  const quotesCtrl = initQuotes(activeCfg.quotes);
-  const vibesCtrl = initVibes(activeCfg.vibeMoments);
-  const reasonsCtrl = initReasons(activeCfg.reasons);
-  initHeartTapper(activeCfg);
-  initCoupons(activeCfg.coupons);
-  initGameTabs();
-  initSpinWheel(activeCfg.wheelPrizes);
-  const scratchCtrl = initScratchCards(activeCfg.scratchCards);
-  const quizCtrl = initQuiz(activeCfg.quizQuestions);
-  initMemoryGame();
-  initReplyBox(getCfg);
-  initSealedVault(activeCfg);
+  let appStarted = false;
 
-  function applyLiveConfig(nextCfg) {
-    activeCfg = nextCfg;
+  function startGiftApp({ isAdminMode = false, initialShareToken = "", loadedCloudCfg = null } = {}) {
+    if (appStarted) return;
+    appStarted = true;
+
+    if (loadedCloudCfg && typeof loadedCloudCfg === "object") {
+      activeCfg = deepMerge(DEFAULT_CONFIG, loadedCloudCfg);
+      upgradeLegacyConfig(activeCfg);
+    } else if (isAdminMode) {
+      activeCfg = loadLocalCachedConfig() || cloneData(DEFAULT_CONFIG);
+    } else {
+      activeCfg = cloneData(DEFAULT_CONFIG);
+    }
+
+    if (initialShareToken) {
+      activeCfg.shareToken = initialShareToken;
+    } else if (!activeCfg.shareToken) {
+      activeCfg.shareToken = generateShareToken();
+    }
+
+    if (isAdminMode) {
+      try {
+        localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(activeCfg));
+      } catch {
+        // Ignore quota
+      }
+    }
+
     window.LOVE_CONFIG = activeCfg;
+    const getCfg = () => activeCfg;
+
+    if (privateAccessGate) privateAccessGate.classList.add("hidden");
+    if (privateTokenLoading) privateTokenLoading.classList.add("hidden");
+    if (privateInvalidToken) privateInvalidToken.classList.add("hidden");
+    if (floatingTopControls) floatingTopControls.classList.remove("hidden");
+    if (musicWidget) musicWidget.classList.remove("hidden");
+
+    const hasAdmin = isAdminMode || Boolean(sessionStorage.getItem(ADMIN_SESSION_KEY));
+    if (openCustomizerBtn) openCustomizerBtn.classList.toggle("hidden", !hasAdmin);
+    if (copyQuickLinkBtn) copyQuickLinkBtn.classList.toggle("hidden", !hasAdmin);
+
+    document.title = `💖 ${applyTokens(activeCfg.herName, activeCfg)} • ልዩ ስጦታ ✨`;
+
+    initTheme();
+    initFloatingHearts();
     populateStaticContent(activeCfg);
-    suspenseCtrl.refresh(activeCfg);
-    stepsCtrl.refresh(activeCfg);
-    musicApi.refresh(activeCfg.musicPlaylist);
-    proposalCtrl.refresh(activeCfg);
-    counterCtrl.refresh(activeCfg.relationshipStartDate);
+    const musicApi = initMusicSystem(activeCfg);
+    const suspenseCtrl = initSuspenseGate(activeCfg, musicApi);
+    const stepsCtrl = initSequentialSteps(activeCfg, musicApi);
+    const proposalCtrl = initProposal(activeCfg);
+    initFutureWishes(activeCfg);
+
+    async function saveAndRenderPhoto(idx, dataUrl) {
+      if (!activeCfg.memories[idx]) return;
+      let finalUrl = dataUrl;
+
+      if (getSbSettings(activeCfg) && dataUrl.startsWith("data:image")) {
+        try {
+          const res = await fetch(dataUrl);
+          const blob = await res.blob();
+          const uploadedUrl = await cloudUploadFile(activeCfg, blob, `photos/memory_${idx + 1}.jpg`);
+          if (uploadedUrl) finalUrl = uploadedUrl;
+        } catch {
+          // Fallback to compressed DataURL
+        }
+      }
+
+      activeCfg.memories[idx].image = finalUrl;
+      window.LOVE_CONFIG = activeCfg;
+      try {
+        localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(activeCfg));
+      } catch {
+        // Ignore storage quota errors
+      }
+      const sessHash = sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
+      if (sessHash) {
+        cloudSaveConfig(activeCfg, sessHash).catch(() => {});
+      }
+      initTimeline(activeCfg.memories, saveAndRenderPhoto);
+      launchConfetti(1);
+    }
+
+    const counterCtrl = initLoveCounter(activeCfg.relationshipStartDate);
     initTimeline(activeCfg.memories, saveAndRenderPhoto);
-    letterCtrl.refresh(activeCfg);
-    quotesCtrl.refresh(activeCfg.quotes);
-    vibesCtrl.refresh(activeCfg.vibeMoments);
-    reasonsCtrl.refresh(activeCfg.reasons);
-    scratchCtrl.refresh(activeCfg.scratchCards);
-    quizCtrl.refresh(activeCfg.quizQuestions);
+    const letterCtrl = initLoveLetter(getCfg);
+    const quotesCtrl = initQuotes(activeCfg.quotes);
+    const vibesCtrl = initVibes(activeCfg.vibeMoments);
+    const reasonsCtrl = initReasons(activeCfg.reasons);
+    initHeartTapper(activeCfg);
+    initCoupons(activeCfg.coupons);
+    initGameTabs();
+    initSpinWheel(activeCfg.wheelPrizes);
+    const scratchCtrl = initScratchCards(activeCfg.scratchCards);
+    const quizCtrl = initQuiz(activeCfg.quizQuestions);
+    initMemoryGame();
+    initReplyBox(getCfg);
     initSealedVault(activeCfg);
+
+    function applyLiveConfig(nextCfg) {
+      activeCfg = nextCfg;
+      window.LOVE_CONFIG = activeCfg;
+      document.title = `💖 ${applyTokens(activeCfg.herName, activeCfg)} • ልዩ ስጦታ ✨`;
+      populateStaticContent(activeCfg);
+      suspenseCtrl.refresh(activeCfg);
+      stepsCtrl.refresh(activeCfg);
+      musicApi.refresh(activeCfg.musicPlaylist);
+      proposalCtrl.refresh(activeCfg);
+      counterCtrl.refresh(activeCfg.relationshipStartDate);
+      initTimeline(activeCfg.memories, saveAndRenderPhoto);
+      letterCtrl.refresh(activeCfg);
+      quotesCtrl.refresh(activeCfg.quotes);
+      vibesCtrl.refresh(activeCfg.vibeMoments);
+      reasonsCtrl.refresh(activeCfg.reasons);
+      scratchCtrl.refresh(activeCfg.scratchCards);
+      quizCtrl.refresh(activeCfg.quizQuestions);
+      initSealedVault(activeCfg);
+    }
+
+    const customizerCtrl = initCustomizer(DEFAULT_CONFIG, getCfg, applyLiveConfig, suspenseCtrl);
+
+    if (copyQuickLinkBtn) {
+      copyQuickLinkBtn.addEventListener("click", async () => {
+        const url = buildShareUrl(getCfg().shareToken || "");
+        try {
+          await navigator.clipboard.writeText(url);
+          const orig = copyQuickLinkBtn.innerHTML;
+          copyQuickLinkBtn.innerHTML = "✅ <span>ተቀድቷል!</span>";
+          setTimeout(() => {
+            copyQuickLinkBtn.innerHTML = orig;
+          }, 2200);
+        } catch {
+          window.prompt("🔗 ይህን ሊንክ ለሷ ላክላት:", url);
+        }
+      });
+    }
+
+    // In Admin mode at "/", immediately open ⚙️ አስተካክል so the owner can get her link & edit right away
+    if (isAdminMode && !urlLoveToken) {
+      customizerCtrl.openModalDirect();
+    }
   }
 
-  initCustomizer(DEFAULT_CONFIG, getCfg, applyLiveConfig, suspenseCtrl);
+  // Always allow theme toggle even on the lock screen
+  initTheme();
 
-  // Pull latest saved Cloud Database config automatically on load (for her phone/any device)
-  if (getSbSettings(activeCfg)) {
-    cloudLoadConfig(activeCfg)
-      .then((cloudCfg) => {
-        if (!cloudCfg) return;
-        const merged = deepMerge(DEFAULT_CONFIG, cloudCfg);
-        stripOldDefaultTracks(merged);
-        try {
-          localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(merged));
-        } catch {
-          // Ignore quota
+  if (urlLoveToken) {
+    // HER VIEW: Verify unique secret link token
+    if (privateAccessGate) privateAccessGate.classList.add("hidden");
+    if (privateTokenLoading) privateTokenLoading.classList.remove("hidden");
+
+    const localCached = loadLocalCachedConfig();
+    let res = { found: false, config: null };
+    try {
+      res = await cloudFetchByToken(activeCfg, urlLoveToken);
+    } catch {
+      res = { found: false, config: null };
+    }
+
+    if (res.found) {
+      startGiftApp({
+        isAdminMode: Boolean(sessionStorage.getItem(ADMIN_SESSION_KEY)),
+        initialShareToken: urlLoveToken,
+        loadedCloudCfg: res.config,
+      });
+      return;
+    }
+
+    if (localCached && localCached.shareToken === urlLoveToken) {
+      startGiftApp({
+        isAdminMode: Boolean(sessionStorage.getItem(ADMIN_SESSION_KEY)),
+        initialShareToken: urlLoveToken,
+        loadedCloudCfg: localCached,
+      });
+      return;
+    }
+
+    if (privateTokenLoading) privateTokenLoading.classList.add("hidden");
+    if (privateInvalidToken) privateInvalidToken.classList.remove("hidden");
+    return;
+  }
+
+  // ADMIN VIEW (root "/"): Require Admin Password before exposing anything
+  const cachedSessHash = sessionStorage.getItem(ADMIN_SESSION_KEY);
+  if (cachedSessHash) {
+    const authRes = await adminCloudLogin(activeCfg, cachedSessHash);
+    if (authRes.ok) {
+      startGiftApp({
+        isAdminMode: true,
+        initialShareToken: authRes.shareToken,
+        loadedCloudCfg: authRes.config,
+      });
+      return;
+    }
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  }
+
+  if (privateTogglePwBtn && privateAdminInput) {
+    privateTogglePwBtn.addEventListener("click", () => {
+      privateAdminInput.type = privateAdminInput.type === "password" ? "text" : "password";
+    });
+  }
+
+  if (privateAdminForm && privateAdminInput) {
+    privateAdminInput.focus();
+    privateAdminForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const entered = privateAdminInput.value;
+      if (!entered) return;
+
+      if (privateAdminError) privateAdminError.classList.add("hidden");
+      if (privateLoginSubmitBtn) {
+        privateLoginSubmitBtn.disabled = true;
+        privateLoginSubmitBtn.textContent = "⏳ በመፈተሽ ላይ...";
+      }
+
+      try {
+        const passHash = await sha256Hex(entered);
+        const localCached = loadLocalCachedConfig();
+        const cfgForAuth = localCached || activeCfg;
+        const authRes = await adminCloudLogin(cfgForAuth, passHash);
+
+        if (!authRes.ok) {
+          if (privateAdminError) {
+            privateAdminError.textContent = "❌ የገባው Password ልክ አይደለም! እባክዎ እንደገና ይሞክሩ።";
+            privateAdminError.classList.remove("hidden");
+          }
+          return;
         }
-        applyLiveConfig(merged);
-      })
-      .catch(() => {});
+
+        sessionStorage.setItem(ADMIN_SESSION_KEY, passHash);
+        startGiftApp({
+          isAdminMode: true,
+          initialShareToken: authRes.shareToken,
+          loadedCloudCfg: authRes.config,
+        });
+      } finally {
+        if (privateLoginSubmitBtn) {
+          privateLoginSubmitBtn.disabled = false;
+          privateLoginSubmitBtn.textContent = "🔓 ግባ (OK)";
+        }
+      }
+    });
   }
 });
 
@@ -247,6 +442,8 @@ function launchWishLanterns(count = 7) {
 /* ---------------- Theme Toggle ---------------- */
 function initTheme() {
   const toggleBtn = document.getElementById("themeToggle");
+  if (!toggleBtn || toggleBtn.dataset.bound) return;
+  toggleBtn.dataset.bound = "1";
   const saved = localStorage.getItem("love_theme") || "light";
   document.documentElement.setAttribute("data-theme", saved);
   toggleBtn.textContent = saved === "dark" ? "☀️" : "🌙";
@@ -1957,17 +2154,6 @@ function sbHeaders(sb, extra = {}) {
   return headers;
 }
 
-async function cloudLoadConfig(cfg) {
-  const sb = getSbSettings(cfg);
-  if (!sb) return null;
-  const res = await fetch(`${sb.url}/rest/v1/${sb.table}?id=eq.main&select=config`, {
-    headers: sbHeaders(sb),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const rows = await res.json();
-  return rows?.[0]?.config || null;
-}
-
 let lastCloudError = "";
 
 async function readSbError(res) {
@@ -1979,9 +2165,150 @@ async function readSbError(res) {
   }
 }
 
-async function cloudSaveConfig(cfg) {
+function isRpcMissing(res, errMsg) {
+  return res.status === 404 || String(errMsg || "").includes("PGRST202") || String(errMsg || "").includes("Could not find the function");
+}
+
+async function cloudFetchByToken(cfg, token) {
+  const sb = getSbSettings(cfg);
+  if (!sb || !token) return { found: false, config: null };
+
+  try {
+    const rpcRes = await fetch(`${sb.url}/rest/v1/rpc/get_love_site_by_token`, {
+      method: "POST",
+      headers: sbHeaders(sb, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ p_token: token }),
+    });
+    if (rpcRes.ok) {
+      const data = await rpcRes.json();
+      if (data === null || data === undefined) {
+        return { found: false, config: null };
+      }
+      return { found: true, config: data };
+    }
+    const errMsg = await readSbError(rpcRes);
+    if (!isRpcMissing(rpcRes, errMsg)) {
+      return { found: false, config: null };
+    }
+  } catch {
+    // Fallback below if network or legacy table
+  }
+
+  // Fallback for legacy pre-RPC table setup (match exact secret token row)
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/${sb.table}?id=eq.${encodeURIComponent(token)}&select=config`, {
+      headers: sbHeaders(sb),
+    });
+    if (!res.ok) return { found: false, config: null };
+    const rows = await res.json();
+    if (rows && rows.length > 0 && rows[0]?.config) {
+      return { found: true, config: rows[0].config };
+    }
+  } catch {
+    // Ignore
+  }
+  return { found: false, config: null };
+}
+
+async function adminCloudLogin(cfg, passHash) {
+  const sb = getSbSettings(cfg);
+  if (sb) {
+    try {
+      const rpcRes = await fetch(`${sb.url}/rest/v1/rpc/admin_login_love_site`, {
+        method: "POST",
+        headers: sbHeaders(sb, { "Content-Type": "application/json" }),
+        body: JSON.stringify({ p_pass_hash: passHash }),
+      });
+      if (rpcRes.ok) {
+        const data = await rpcRes.json();
+        return {
+          ok: true,
+          shareToken: data?.share_token || "",
+          config: data?.config || null,
+        };
+      }
+      const errMsg = await readSbError(rpcRes);
+      if (!isRpcMissing(rpcRes, errMsg)) {
+        return { ok: false, error: errMsg };
+      }
+    } catch {
+      // Fallback to local hash check if network unreachable
+    }
+  }
+
+  // Fallback if RPC isn't installed in SQL yet or offline
+  const expectedHash = String(cfg?.adminPassHash || "").trim();
+  const legacyPin = String(cfg?.adminPin || "").trim();
+  const legacyHash = legacyPin ? await sha256Hex(legacyPin) : "";
+  const valid =
+    (expectedHash && passHash === expectedHash) ||
+    (legacyHash && passHash === legacyHash);
+  if (!valid) {
+    return { ok: false, error: "Invalid password" };
+  }
+
+  let legacyCfg = null;
+  if (sb) {
+    try {
+      const legacyId = cfg?.shareToken || "main";
+      const res = await fetch(`${sb.url}/rest/v1/${sb.table}?id=eq.${encodeURIComponent(legacyId)}&select=config`, {
+        headers: sbHeaders(sb),
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        legacyCfg = rows?.[0]?.config || null;
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  return {
+    ok: true,
+    shareToken: cfg?.shareToken || legacyCfg?.shareToken || generateShareToken(),
+    config: legacyCfg,
+  };
+}
+
+async function cloudSaveConfig(cfg, adminPassHash = "", newPassHash = "") {
   const sb = getSbSettings(cfg);
   if (!sb) return false;
+
+  const shareToken = cfg.shareToken || generateShareToken();
+  const passHash = adminPassHash || sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
+  const safeCfg = cloneData(cfg);
+  safeCfg.shareToken = shareToken;
+  if (newPassHash) safeCfg.adminPassHash = newPassHash;
+  safeCfg.adminPin = "";
+
+  if (passHash) {
+    try {
+      const rpcRes = await fetch(`${sb.url}/rest/v1/rpc/admin_save_love_site`, {
+        method: "POST",
+        headers: sbHeaders(sb, { "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          p_pass_hash: passHash,
+          p_share_token: shareToken,
+          p_config: safeCfg,
+          p_new_pass_hash: newPassHash || null,
+        }),
+      });
+      if (rpcRes.ok) {
+        lastCloudError = "";
+        return true;
+      }
+      const errMsg = await readSbError(rpcRes);
+      if (!isRpcMissing(rpcRes, errMsg)) {
+        lastCloudError = errMsg;
+        return false;
+      }
+    } catch (err) {
+      lastCloudError = err?.message || "Network error";
+      return false;
+    }
+  }
+
+  // Fallback for legacy pre-RPC table setup
   try {
     const res = await fetch(`${sb.url}/rest/v1/${sb.table}`, {
       method: "POST",
@@ -1990,8 +2317,8 @@ async function cloudSaveConfig(cfg) {
         Prefer: "resolution=merge-duplicates",
       }),
       body: JSON.stringify({
-        id: "main",
-        config: cfg,
+        id: shareToken,
+        config: safeCfg,
         updated_at: new Date().toISOString(),
       }),
     });
@@ -2052,9 +2379,22 @@ async function cloudSaveResponse(cfg, eventType, mood, message, meta = {}) {
   }
 }
 
-async function cloudFetchResponses(cfg) {
+async function cloudFetchResponses(cfg, adminPassHash = "") {
   const sb = getSbSettings(cfg);
   if (!sb) return [];
+  const passHash = adminPassHash || sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
+  if (passHash) {
+    const rpcRes = await fetch(`${sb.url}/rest/v1/rpc/admin_fetch_responses`, {
+      method: "POST",
+      headers: sbHeaders(sb, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ p_pass_hash: passHash }),
+    });
+    if (rpcRes.ok) return await rpcRes.json();
+    const errMsg = await readSbError(rpcRes);
+    if (!isRpcMissing(rpcRes, errMsg)) {
+      throw new Error(errMsg);
+    }
+  }
   const res = await fetch(
     `${sb.url}/rest/v1/${sb.responsesTable}?select=*&order=created_at.desc&limit=30`,
     { headers: sbHeaders(sb) }
@@ -2212,6 +2552,11 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
   const edTgToken = document.getElementById("edTgToken");
   const edTgChatId = document.getElementById("edTgChatId");
   const edAdminPin = document.getElementById("edAdminPin");
+  const edShareLinkInput = document.getElementById("edShareLinkInput");
+  const edCopyShareLinkBtn = document.getElementById("edCopyShareLinkBtn");
+  const edRegenShareLinkBtn = document.getElementById("edRegenShareLinkBtn");
+  const edPreviewSiteBtn = document.getElementById("edPreviewSiteBtn");
+  const edShareLinkStatus = document.getElementById("edShareLinkStatus");
   const edSkipGateBtn = document.getElementById("edSkipGateBtn");
   const edRestartGateBtn = document.getElementById("edRestartGateBtn");
   const edTestTgBtn = document.getElementById("edTestTgBtn");
@@ -2260,8 +2605,29 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     edCloudStatus.classList.remove("hidden");
   }
 
+  function setShareStatus(msg) {
+    if (!edShareLinkStatus) return;
+    edShareLinkStatus.textContent = msg;
+    edShareLinkStatus.classList.remove("hidden");
+  }
+
+  function refreshShareLinkField(cfg) {
+    if (!edShareLinkInput) return;
+    const tok = cfg?.shareToken || getCfg()?.shareToken || generateShareToken();
+    edShareLinkInput.value = buildShareUrl(tok);
+  }
+
   async function persistCustomizerChanges({ closeAfter = false, successNote = "" } = {}) {
     const updated = buildUpdatedConfig();
+    if (!updated.shareToken) updated.shareToken = generateShareToken();
+
+    const newPlainPw = edAdminPin ? edAdminPin.value.trim() : "";
+    const newPassHash = newPlainPw ? await sha256Hex(newPlainPw) : "";
+    const currentSessHash = sessionStorage.getItem(ADMIN_SESSION_KEY) || updated.adminPassHash || "";
+
+    if (newPassHash) {
+      updated.adminPassHash = newPassHash;
+    }
 
     if (getSbSettings(updated)) {
       for (let i = 0; i < updated.memories.length; i++) {
@@ -2301,8 +2667,15 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     }
 
     const hasCloud = Boolean(getSbSettings(updated));
-    const cloudOk = hasCloud ? await cloudSaveConfig(updated) : false;
+    const cloudOk = hasCloud ? await cloudSaveConfig(updated, currentSessHash, newPassHash) : false;
+
+    if (newPassHash && (cloudOk || !hasCloud)) {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, newPassHash);
+      if (edAdminPin) edAdminPin.value = "";
+    }
+
     applyLiveConfig(updated);
+    refreshShareLinkField(updated);
 
     draftMemories = cloneData(updated.memories || []);
     draftMusic = cloneData(updated.musicPlaylist || []);
@@ -2314,7 +2687,7 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     if (hasCloud) {
       if (cloudOk) {
         setCloudStatus(
-          successNote || "✅ ወደ Cloud Database እና Local ተቀምጧል! አሁን እሷ ሊንኩን ስትከፍት ታየዋለች ❤️"
+          successNote || "✅ ወደ Cloud Database እና Local ተቀምጧል! ለሷ የሚላከውን ልዩ ሊንክ ከላይ ቅዳ ❤️"
         );
       } else {
         setCloudStatus(
@@ -2692,6 +3065,8 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
 
   function populateForm() {
     const cfg = getCfg();
+    refreshShareLinkField(cfg);
+    if (edShareLinkStatus) edShareLinkStatus.classList.add("hidden");
     edHerName.value = cfg.herName || "";
     edMyName.value = cfg.myName || "";
     edStartDate.value = (cfg.relationshipStartDate || "").slice(0, 16);
@@ -2699,7 +3074,7 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     edSectionSec.value = String(cfg.sectionSuspenseSeconds ?? 5);
     if (edTgToken) edTgToken.value = cfg.notifications?.telegramBotToken || "";
     if (edTgChatId) edTgChatId.value = cfg.notifications?.telegramChatId || "";
-    if (edAdminPin) edAdminPin.value = cfg.adminPin || "";
+    if (edAdminPin) edAdminPin.value = "";
     if (edSbUrl) edSbUrl.value = cfg.cloudDatabase?.supabaseUrl || "";
     if (edSbKey) edSbKey.value = cfg.cloudDatabase?.supabaseAnonKey || "";
 
@@ -2740,7 +3115,7 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     next.notifications = next.notifications || {};
     if (edTgToken) next.notifications.telegramBotToken = edTgToken.value.trim();
     if (edTgChatId) next.notifications.telegramChatId = edTgChatId.value.trim();
-    if (edAdminPin) next.adminPin = edAdminPin.value.trim();
+    next.adminPin = "";
     next.cloudDatabase = next.cloudDatabase || {};
     if (edSbUrl) next.cloudDatabase.supabaseUrl = edSbUrl.value.trim();
     if (edSbKey) next.cloudDatabase.supabaseAnonKey = edSbKey.value.trim();
@@ -2775,18 +3150,64 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     return next;
   }
 
-  function openModal() {
-    const pin = String(getCfg().adminPin || "").trim();
-    if (pin) {
-      const entered = window.prompt("🔐 የአስተዳዳሪ PIN ያስገቡ:");
-      if (entered !== pin) return;
-    }
+  function openModalDirect() {
     populateForm();
     modal.classList.remove("hidden");
   }
 
+  async function openModal() {
+    const sessHash = sessionStorage.getItem(ADMIN_SESSION_KEY);
+    if (!sessHash) {
+      const entered = window.prompt("🔐 የአስተዳዳሪ Password ያስገቡ:");
+      if (!entered) return;
+      const hash = await sha256Hex(entered);
+      const auth = await adminCloudLogin(getCfg(), hash);
+      if (!auth.ok) {
+        window.alert("❌ የገባው Password ልክ አይደለም!");
+        return;
+      }
+      sessionStorage.setItem(ADMIN_SESSION_KEY, hash);
+    }
+    openModalDirect();
+  }
+
   function closeModal() {
     modal.classList.add("hidden");
+  }
+
+  if (edCopyShareLinkBtn && edShareLinkInput) {
+    edCopyShareLinkBtn.addEventListener("click", async () => {
+      const url = edShareLinkInput.value || buildShareUrl(getCfg().shareToken || "");
+      try {
+        await navigator.clipboard.writeText(url);
+        setShareStatus("✅ ልዩ ሊንኩ ተቀድቷል! አሁን ለሷ መላክ ትችላለህ ❤️");
+      } catch {
+        edShareLinkInput.select();
+        setShareStatus("📋 ከላይ ያለውን ሊንክ Select አድርገህ Copy በለው።");
+      }
+    });
+  }
+
+  if (edRegenShareLinkBtn) {
+    edRegenShareLinkBtn.addEventListener("click", async () => {
+      const newToken = generateShareToken();
+      getCfg().shareToken = newToken;
+      refreshShareLinkField(getCfg());
+      setShareStatus("⏳ አዲስ ሚስጥራዊ ሊንክ ወደ Cloud DB በማስቀመጥ ላይ...");
+      const ok = await persistCustomizerChanges({
+        closeAfter: false,
+        successNote: "✅ አዲስ ሊንክ ተፈጥሮ ተቀምጧል! የድሮው ሊንክ ከአሁን በኋላ አይሠራም 🔒",
+      });
+      if (ok || !getSbSettings(getCfg())) {
+        setShareStatus("✅ አዲስ ሊንክ ዝግጁ ነው! ከላይ ቅዳው (የድሮው ሊንክ ተዘግቷል) 🔒");
+      }
+    });
+  }
+
+  if (edPreviewSiteBtn) {
+    edPreviewSiteBtn.addEventListener("click", () => {
+      closeModal();
+    });
   }
 
   openBtn.addEventListener("click", openModal);
@@ -2831,8 +3252,13 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
       }
       setCloudStatus("⏳ Supabase ግንኙነት በመፈተሽ ላይ...");
       try {
-        await cloudLoadConfig(updated);
-        setCloudStatus("✅ Supabase በትክክል ተገናኝቷል! አሁን '☁️ አስቀምጥ' ይጫኑ።");
+        const sessHash = sessionStorage.getItem(ADMIN_SESSION_KEY) || updated.adminPassHash || "";
+        const auth = await adminCloudLogin(updated, sessHash);
+        if (auth.ok) {
+          setCloudStatus("✅ Supabase በትክክል ተገናኝቷል! አሁን '☁️ አስቀምጥ' ይጫኑ።");
+        } else {
+          setCloudStatus(`❌ ግንኙነት / Password ፍተሻ አልተሳካም (${auth.error || "SQL Setup አረጋግጥ"})።`);
+        }
       } catch (err) {
         setCloudStatus(`❌ ግንኙነት አልተሳካም (${err.message}) — SQL Setup መፈጸሙን ያረጋግጡ።`);
       }
@@ -2914,7 +3340,10 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
   edResetBtn.addEventListener("click", () => {
     localStorage.removeItem(CUSTOM_CONFIG_KEY);
     const fresh = cloneData(defaultCfg);
+    fresh.shareToken = getCfg().shareToken || generateShareToken();
     applyLiveConfig(fresh);
     populateForm();
   });
+
+  return { openModalDirect };
 }

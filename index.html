@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ለአንቺ የተዘጋጀ ልዩ ስጦታ ✨</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="googlebot" content="noindex, nofollow" />
+  <title>🔒 Private Access</title>
 
   <!-- Google Fonts: Amharic + English Romantic Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,11 +22,19 @@
   <div id="floatingHearts" class="floating-hearts" aria-hidden="true"></div>
   <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
 
-  <!-- Minimal Floating Top Controls (No Navbar) -->
-  <div class="floating-top-controls">
+  <!-- Minimal Floating Top Controls (Hidden until unlocked) -->
+  <div id="floatingTopControls" class="floating-top-controls hidden">
+    <button
+      id="copyQuickLinkBtn"
+      class="floating-edit-btn hidden"
+      type="button"
+      title="ለእሷ የሚላከውን ሚስጥራዊ ሊንክ ቅዳ"
+    >
+      🔗 <span>ሊንክ ቅዳ</span>
+    </button>
     <button
       id="openCustomizerBtn"
-      class="floating-edit-btn"
+      class="floating-edit-btn hidden"
       type="button"
       title="ስሞችን፣ ደብዳቤን እና ሌሎችንም አስተካክል (Customize)"
       aria-label="ገጹን አስተካክል"
@@ -43,9 +53,60 @@
   </div>
 
   <!-- =========================================================
+       PRIVATE ADMIN LOGIN GATE (Default when visiting root "/")
+       ========================================================= -->
+  <section id="privateAccessGate" class="suspense-gate private-access-gate" aria-live="polite">
+    <div class="private-prompt-card">
+      <div class="suspense-pill">🔒 የግል ድረ-ገጽ (Private Access Only)</div>
+      <h1 class="private-prompt-title">🔐 የአስተዳዳሪ PIN / Password ያስገቡ</h1>
+      <p class="private-prompt-sub">
+        ይህ ገጽ ለባለቤቱ ብቻ የተቆለፈ ነው። ከገቡ በኋላ በ <strong>⚙️ አስተካክል</strong> ውስጥ ለእሷ የሚላከውን ልዩ ሚስጥራዊ ሊንክ ማግኘት ይችላሉ።
+      </p>
+      <form id="privateAdminForm" class="private-login-form">
+        <div class="private-input-wrap">
+          <input
+            id="privateAdminInput"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Password / PIN ያስገቡ..."
+            required
+          />
+          <button id="privateTogglePwBtn" class="btn btn-sm btn-ghost" type="button" aria-label="አሳይ / ደብቅ">👁️</button>
+        </div>
+        <p id="privateAdminError" class="private-error hidden"></p>
+        <div class="private-form-actions">
+          <button id="privateLoginSubmitBtn" class="btn btn-primary" type="submit">🔓 ግባ (OK)</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TOKEN LOADING & INVALID LINK VIEWS (When opening "?love=...")
+       ========================================================= -->
+  <section id="privateTokenLoading" class="suspense-gate private-access-gate hidden" aria-live="polite">
+    <div class="private-prompt-card">
+      <div class="suspense-pill">💌 ልዩ ስጦታ በመከፈት ላይ...</div>
+      <h2 class="private-prompt-title">⏳ እባክዎ ትንሽ ይጠብቁ...</h2>
+      <p class="private-prompt-sub">ሚስጥራዊ ሊንኩ በመረጋገጥ ላይ ነው ✨</p>
+    </div>
+  </section>
+
+  <section id="privateInvalidToken" class="suspense-gate private-access-gate hidden" aria-live="polite">
+    <div class="private-prompt-card">
+      <div class="suspense-pill">🔒 የተቆለፈ ሊንክ</div>
+      <h2 class="private-prompt-title">❌ ይህ ሊንክ ልክ አይደለም ወይም ተቀይሯል</h2>
+      <p class="private-prompt-sub">እባክዎ ትክክለኛውን ልዩ ሊንክ ይጠቀሙ ወይም ባለቤቱ ከሆኑ በአስተዳዳሪ መግቢያ ይግቡ።</p>
+      <div class="private-form-actions">
+        <a href="./" class="btn btn-outline">🔐 ወደ አስተዳዳሪ መግቢያ ሂድ</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
        INITIAL 5-MINUTE SUSPENSE COUNTDOWN GATE
        ========================================================= -->
-  <section id="suspenseGate" class="suspense-gate" aria-live="polite">
+  <section id="suspenseGate" class="suspense-gate hidden" aria-live="polite">
     <div class="suspense-card">
       <div class="suspense-pill">🔒 በትዕግስት የሚከፈት ልዩ ስጦታ</div>
       <h1 id="suspenseTitle" class="suspense-title"></h1>
@@ -647,7 +708,7 @@
   <input id="musicFileInput" type="file" accept="audio/*" multiple class="hidden" />
 
   <!-- Floating Mini Music Widget -->
-  <div id="musicWidget" class="music-widget">
+  <div id="musicWidget" class="music-widget hidden">
     <button id="musicToggleBtn" class="music-btn" type="button" aria-label="ሙዚቃ አጫውት / አቁም">
       <span id="musicPlayIcon">▶</span>
     </button>
@@ -707,6 +768,17 @@
       <div class="customizer-body">
         <!-- Tab 1: Names & Timers -->
         <div class="cust-panel active" data-cpanel="names">
+          <div id="edShareLinkBox" class="ed-subbox ed-share-box">
+            <strong>🔗 ለእሷ የሚላክ ልዩ ሚስጥራዊ ሊንክ (Private Link for Her)</strong>
+            <p class="ed-empty-note">ይህን ልዩ ሊንክ ብቻ ለሷ ላክላት — በዚህ ሊንክ ስትከፍተው ሙሉ የፍቅር ድረ-ገጹ ይከፈትላታል። ዋናው ሊንክ (/) ለሌላ ሰው በPassword የተቆለፈ ነው።</p>
+            <div class="ed-item-row-top">
+              <input id="edShareLinkInput" type="text" readonly style="flex:1; min-width:210px" />
+              <button id="edCopyShareLinkBtn" class="btn btn-sm btn-primary" type="button">📋 ሊንኩን ቅዳ</button>
+              <button id="edRegenShareLinkBtn" class="btn btn-sm btn-outline" type="button">🔄 አዲስ ሊንክ ፍጠር</button>
+              <button id="edPreviewSiteBtn" class="btn btn-sm btn-ghost" type="button">👁️ ገጹን እይ</button>
+            </div>
+            <p id="edShareLinkStatus" class="ed-cloud-status hidden"></p>
+          </div>
           <div class="form-grid-2">
             <label class="field">
               <span>የእሷ ስም (Her Name)</span>
@@ -737,8 +809,8 @@
               <input id="edTgChatId" type="text" placeholder="987654321" />
             </label>
             <label class="field">
-              <span>የአስተዳዳሪ PIN (እሷ እንዳትከፍተው — አማራጭ)</span>
-              <input id="edAdminPin" type="password" placeholder="ምሳሌ: 2026 (ባዶ ከሆነ ክፍት ነው)" />
+              <span>የአስተዳዳሪ Password ቀይር (አማራጭ)</span>
+              <input id="edAdminPin" type="password" placeholder="ለመቀየር ብቻ አዲስ ይጻፉ (ካልፈለጉ ባዶ ይተዉ)" />
             </label>
           </div>
           <div class="cust-quick-actions">

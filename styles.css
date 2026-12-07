@@ -1694,3 +1694,88 @@ h1, h2, h3, .letter-greeting {
   .counter-grid { grid-template-columns: repeat(2, 1fr); }
   .wheel-legend { grid-template-columns: 1fr; }
 }
+
+/* ---------------- Private Access Login Gate ---------------- */
+.private-access-gate {
+  background: radial-gradient(circle at top, #182328 0%, #0d1316 100%);
+  color: #f3f6f7;
+}
+
+.private-prompt-card {
+  width: min(500px, 94vw);
+  background: #172126;
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  border-radius: 22px;
+  padding: 2rem 1.75rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.private-prompt-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0;
+}
+
+.private-prompt-sub {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.private-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.private-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #0f171a;
+  border: 2px solid #5eead4;
+  border-radius: 12px;
+  padding: 0.25rem 0.45rem 0.25rem 0.8rem;
+}
+
+.private-input-wrap input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #f8fafc;
+  font-size: 1rem;
+  padding: 0.55rem 0;
+  font-family: inherit;
+}
+
+.private-error {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #fda4af;
+  font-weight: 600;
+}
+
+.private-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.ed-share-box {
+  border-color: rgba(225, 29, 72, 0.35);
+  margin-bottom: 0.85rem;
+}
+
+.ed-share-box input[readonly] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  background: var(--bg);
+}
