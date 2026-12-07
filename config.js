@@ -57,16 +57,6 @@ window.LOVE_CONFIG = {
       artist: "ከልብ የተመረጠ 🎵",
       src: "assets/music1.mp3",
     },
-    {
-      title: "የፍቅር እና የምሽት ዜማ #2",
-      artist: "ለልቤ ንግሥት ✨",
-      src: "assets/music2.mp3",
-    },
-    {
-      title: "የወደፊት ሕልማችን ዜማ #3",
-      artist: "ተስፋ እና ፍቅር ❤️",
-      src: "assets/music3.mp3",
-    },
   ],
 
   // 5. የመግቢያ ገጽ (Hero Section)

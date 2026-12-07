@@ -30,6 +30,18 @@ function applyTokens(text, cfg) {
     .replaceAll("{myName}", cfg.myName || "[የአንተ ስም]");
 }
 
+function stripOldDefaultTracks(cfg) {
+  if (!Array.isArray(cfg?.musicPlaylist)) return;
+  const filtered = cfg.musicPlaylist.filter(
+    (t) =>
+      !(t?.src === "assets/music2.mp3" && t?.title === "የፍቅር እና የምሽት ዜማ #2") &&
+      !(t?.src === "assets/music3.mp3" && t?.title === "የወደፊት ሕልማችን ዜማ #3")
+  );
+  if (filtered.length > 0) {
+    cfg.musicPlaylist = filtered;
+  }
+}
+
 function compressImageFile(file, maxDim = 760, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -87,6 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (Array.isArray(activeCfg.suspenseTeasers) && activeCfg.suspenseTeasers.length <= 4) {
         activeCfg.suspenseTeasers = cloneData(DEFAULT_CONFIG.suspenseTeasers);
       }
+      stripOldDefaultTracks(activeCfg);
     }
   } catch {
     activeCfg = cloneData(DEFAULT_CONFIG);
@@ -173,6 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .then((cloudCfg) => {
         if (!cloudCfg) return;
         const merged = deepMerge(DEFAULT_CONFIG, cloudCfg);
+        stripOldDefaultTracks(merged);
         try {
           localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(merged));
         } catch {
@@ -287,6 +301,7 @@ function initSuspenseGate(cfg, musicApi) {
 
   let activeCfg = cfg;
   const storageKey = "love_suspense_unlock_at";
+  const skipKey = "love_suspense_skipped";
   let timerId = null;
 
   function getTotalMs() {
@@ -323,6 +338,8 @@ function initSuspenseGate(cfg, musicApi) {
   }
 
   unlockBtn.addEventListener("click", () => {
+    // Clear finished countdown so next visit counts 5 minutes again unless skipped by owner
+    localStorage.removeItem(storageKey);
     musicApi.play();
     enterExperience();
   });
@@ -331,7 +348,14 @@ function initSuspenseGate(cfg, musicApi) {
     if (timerId) clearInterval(timerId);
     gateFinished = false;
     const totalMs = getTotalMs();
-    if (totalMs <= 0) {
+
+    if (resetDeadline) {
+      localStorage.removeItem(skipKey);
+      localStorage.removeItem(storageKey);
+    }
+
+    const isSkipped = localStorage.getItem(skipKey) === "1";
+    if (isSkipped || totalMs <= 0) {
       gateFinished = true;
       enterExperience();
       return;
@@ -342,7 +366,8 @@ function initSuspenseGate(cfg, musicApi) {
     unlockBtn.classList.add("hidden");
 
     let unlockAt = resetDeadline ? 0 : Number(localStorage.getItem(storageKey));
-    if (!unlockAt || Number.isNaN(unlockAt) || unlockAt - Date.now() > totalMs + 2000) {
+    // If no active future deadline exists (first visit or previous countdown already expired), start a fresh 5-min count
+    if (!unlockAt || Number.isNaN(unlockAt) || unlockAt <= Date.now() || unlockAt - Date.now() > totalMs + 2000) {
       unlockAt = Date.now() + totalMs;
       localStorage.setItem(storageKey, String(unlockAt));
     }
@@ -382,7 +407,8 @@ function initSuspenseGate(cfg, musicApi) {
         clearInterval(timerId);
         timerId = null;
       }
-      localStorage.setItem(storageKey, String(Date.now()));
+      gateFinished = true;
+      localStorage.setItem(skipKey, "1");
       enterExperience();
     },
     restartGate() {
@@ -663,19 +689,19 @@ function initMusicSystem(cfg) {
 
     stopSynth();
     if (track.src) {
-      if (audio.src !== new URL(track.src, window.location.href).href && !track.src.startsWith("blob:")) {
-        audio.src = track.src;
-      } else if (track.src.startsWith("blob:") && audio.src !== track.src) {
-        audio.src = track.src;
-      }
-
       try {
+        const targetSrc = track.src.startsWith("blob:")
+          ? track.src
+          : new URL(track.src, window.location.href).href;
+        if (audio.src !== targetSrc) {
+          audio.src = track.src;
+        }
         await audio.play();
         isPlaying = true;
         updateUI();
         return;
       } catch {
-        // Fallback if local sample MP3 doesn't exist yet
+        // Fallback if local sample MP3 doesn't exist yet or URL fails
       }
     }
 
@@ -772,9 +798,10 @@ function initMusicSystem(cfg) {
       tracks.length = 0;
       nextPlaylist.forEach((t) => tracks.push({ ...t, isUserFile: false }));
       userAdded.forEach((t) => tracks.push(t));
+      if (currentIndex >= tracks.length) currentIndex = 0;
       renderPlaylist();
       if (!isPlaying) {
-        loadTrack(0, false);
+        loadTrack(currentIndex, false);
       } else {
         updateUI();
       }
@@ -1941,38 +1968,68 @@ async function cloudLoadConfig(cfg) {
   return rows?.[0]?.config || null;
 }
 
+let lastCloudError = "";
+
+async function readSbError(res) {
+  try {
+    const data = await res.json();
+    return data?.message || data?.error || data?.hint || `HTTP ${res.status}`;
+  } catch {
+    return `HTTP ${res.status}`;
+  }
+}
+
 async function cloudSaveConfig(cfg) {
   const sb = getSbSettings(cfg);
   if (!sb) return false;
-  const res = await fetch(`${sb.url}/rest/v1/${sb.table}`, {
-    method: "POST",
-    headers: sbHeaders(sb, {
-      "Content-Type": "application/json",
-      Prefer: "resolution=merge-duplicates",
-    }),
-    body: JSON.stringify({
-      id: "main",
-      config: cfg,
-      updated_at: new Date().toISOString(),
-    }),
-  });
-  return res.ok;
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/${sb.table}`, {
+      method: "POST",
+      headers: sbHeaders(sb, {
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates",
+      }),
+      body: JSON.stringify({
+        id: "main",
+        config: cfg,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (!res.ok) {
+      lastCloudError = await readSbError(res);
+      return false;
+    }
+    lastCloudError = "";
+    return true;
+  } catch (err) {
+    lastCloudError = err?.message || "Network error";
+    return false;
+  }
 }
 
 async function cloudUploadFile(cfg, fileOrBlob, pathSuffix) {
   const sb = getSbSettings(cfg);
   if (!sb) return null;
   const safePath = `${Date.now()}_${pathSuffix.replace(/[^a-zA-Z0-9._/-]/g, "_")}`;
-  const res = await fetch(`${sb.url}/storage/v1/object/${sb.bucket}/${safePath}`, {
-    method: "POST",
-    headers: sbHeaders(sb, {
-      "x-upsert": "true",
-      "Content-Type": fileOrBlob.type || "application/octet-stream",
-    }),
-    body: fileOrBlob,
-  });
-  if (!res.ok) return null;
-  return `${sb.url}/storage/v1/object/public/${sb.bucket}/${safePath}`;
+  try {
+    const res = await fetch(`${sb.url}/storage/v1/object/${sb.bucket}/${safePath}`, {
+      method: "POST",
+      headers: sbHeaders(sb, {
+        "x-upsert": "true",
+        "Content-Type": fileOrBlob.type || "application/octet-stream",
+      }),
+      body: fileOrBlob,
+    });
+    if (!res.ok) {
+      lastCloudError = await readSbError(res);
+      return null;
+    }
+    lastCloudError = "";
+    return `${sb.url}/storage/v1/object/public/${sb.bucket}/${safePath}`;
+  } catch (err) {
+    lastCloudError = err?.message || "Network error";
+    return null;
+  }
 }
 
 async function cloudSaveResponse(cfg, eventType, mood, message, meta = {}) {
@@ -2164,6 +2221,7 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
   const edTestCloudBtn = document.getElementById("edTestCloudBtn");
   const edCopySqlBtn = document.getElementById("edCopySqlBtn");
   const edCloudStatus = document.getElementById("edCloudStatus");
+  const edAddMusicBtn = document.getElementById("edAddMusicBtn");
   const edMusicList = document.getElementById("edMusicList");
   const edLoadResponsesBtn = document.getElementById("edLoadResponsesBtn");
   const edResponsesList = document.getElementById("edResponsesList");
@@ -2202,6 +2260,77 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     edCloudStatus.classList.remove("hidden");
   }
 
+  async function persistCustomizerChanges({ closeAfter = false, successNote = "" } = {}) {
+    const updated = buildUpdatedConfig();
+
+    if (getSbSettings(updated)) {
+      for (let i = 0; i < updated.memories.length; i++) {
+        const imgVal = updated.memories[i]?.image || "";
+        if (imgVal.startsWith("data:image")) {
+          try {
+            const res = await fetch(imgVal);
+            const blob = await res.blob();
+            const url = await cloudUploadFile(updated, blob, `photos/memory_${i + 1}.jpg`);
+            if (url) updated.memories[i].image = url;
+          } catch {
+            // Keep compressed DataURL
+          }
+        }
+      }
+
+      for (let i = 0; i < (updated.vibeMoments || []).length; i++) {
+        const mVal = updated.vibeMoments[i]?.mediaUrl || "";
+        if (mVal.startsWith("data:")) {
+          try {
+            const res = await fetch(mVal);
+            const blob = await res.blob();
+            const ext = blob.type?.split("/")[1]?.split(";")[0] || "bin";
+            const url = await cloudUploadFile(updated, blob, `vibes/vibe_${i + 1}.${ext}`);
+            if (url) updated.vibeMoments[i].mediaUrl = url;
+          } catch {
+            // Keep DataURL
+          }
+        }
+      }
+    }
+
+    try {
+      localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    const hasCloud = Boolean(getSbSettings(updated));
+    const cloudOk = hasCloud ? await cloudSaveConfig(updated) : false;
+    applyLiveConfig(updated);
+
+    draftMemories = cloneData(updated.memories || []);
+    draftMusic = cloneData(updated.musicPlaylist || []);
+    draftVibes = cloneData(updated.vibeMoments || []);
+    renderMemoryEditors();
+    renderMusicEditors();
+    renderVibeEditors();
+
+    if (hasCloud) {
+      if (cloudOk) {
+        setCloudStatus(
+          successNote || "✅ ወደ Cloud Database እና Local ተቀምጧል! አሁን እሷ ሊንኩን ስትከፍት ታየዋለች ❤️"
+        );
+      } else {
+        setCloudStatus(
+          `⚠️ Local ተቀምጧል፣ Cloud Database ግን አልተቀመጠም (${lastCloudError || "SQL Setup አረጋግጥ"})`
+        );
+        return false;
+      }
+    }
+
+    if (closeAfter) {
+      closeModal();
+      launchConfetti(1);
+    }
+    return true;
+  }
+
   function renderMusicEditors() {
     if (!edMusicList) return;
     edMusicList.innerHTML = "";
@@ -2216,6 +2345,7 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
             🎵 MP3 ጫን
             <input type="file" accept="audio/*" class="hidden" data-tfile="${idx}" />
           </label>
+          ${draftMusic.length > 1 ? `<button type="button" class="btn btn-sm btn-ghost" data-tdel="${idx}" title="ዘፈኑን አጥፋ">🗑️</button>` : ""}
         </div>
         <input type="text" data-tfield="src" placeholder="https://... ወይም assets/music${idx + 1}.mp3" />
       `;
@@ -2233,6 +2363,14 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
         draftMusic[idx].src = e.target.value;
       });
 
+      const delBtn = row.querySelector(`[data-tdel="${idx}"]`);
+      if (delBtn) {
+        delBtn.addEventListener("click", () => {
+          draftMusic.splice(idx, 1);
+          renderMusicEditors();
+        });
+      }
+
       row.querySelector(`[data-tfile="${idx}"]`).addEventListener("change", async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -2245,17 +2383,32 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
         const publicUrl = await cloudUploadFile(tempCfg, file, `music/${file.name}`);
         if (publicUrl) {
           draftMusic[idx].src = publicUrl;
-          if (!draftMusic[idx].title || draftMusic[idx].title.startsWith("የእሷ ተወዳጅ") || draftMusic[idx].title.startsWith("የፍቅር") || draftMusic[idx].title.startsWith("የወደፊት")) {
+          if (!draftMusic[idx].title || draftMusic[idx].title.startsWith("የእሷ ተወዳጅ") || draftMusic[idx].title.startsWith("አዲስ ዘፈን") || draftMusic[idx].title.startsWith("የፍቅር") || draftMusic[idx].title.startsWith("የወደፊት")) {
             draftMusic[idx].title = file.name.replace(/\.[^/.]+$/, "");
           }
-          renderMusicEditors();
-          setCloudStatus("✅ MP3 ተጭኗል! አሁን '☁️ አስቀምጥ' ይጫኑ።");
+          await persistCustomizerChanges({
+            closeAfter: false,
+            successNote: "✅ MP3 ተጭኖ ወደ Cloud Storage እና Database ተቀምጧል! ለሷ ወዲያውኑ ይታያል 🎵",
+          });
         } else {
-          setCloudStatus("❌ MP3 መጫን አልተሳካም — Supabase 'love-media' Bucket መኖሩን ያረጋግጡ።");
+          setCloudStatus(
+            `❌ MP3 መጫን አልተሳካም (${lastCloudError || "Supabase 'love-media' Bucket እና Policy አረጋግጥ"})`
+          );
         }
       });
 
       edMusicList.appendChild(row);
+    });
+  }
+
+  if (edAddMusicBtn) {
+    edAddMusicBtn.addEventListener("click", () => {
+      draftMusic.push({
+        title: `አዲስ ዘፈን #${draftMusic.length + 1}`,
+        artist: "የእኔ ምርጫ 💖",
+        src: "",
+      });
+      renderMusicEditors();
     });
   }
 
@@ -2352,9 +2505,12 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
           if (file.type.startsWith("audio/")) draftVibes[idx].type = "voice";
           else if (file.type.startsWith("video/")) draftVibes[idx].type = "video";
           else if (file.type.startsWith("image/")) draftVibes[idx].type = "photo";
-          renderVibeEditors();
+          await persistCustomizerChanges({
+            closeAfter: false,
+            successNote: "✅ Vibe ፋይል ተጭኖ ወደ Cloud Database ተቀምጧል!",
+          });
         } else {
-          statEl.textContent = "❌ ፋይሉን መጫን አልተሳካም።";
+          statEl.textContent = `❌ ፋይሉን መጫን አልተሳካም (${lastCloudError || "Bucket/Policy አረጋግጥ"})።`;
         }
       });
 
@@ -2391,7 +2547,10 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
               if (url) {
                 draftVibes[idx].type = "voice";
                 draftVibes[idx].mediaUrl = url;
-                renderVibeEditors();
+                await persistCustomizerChanges({
+                  closeAfter: false,
+                  successNote: "✅ የተቀዳው ድምፅ ወደ Cloud Database ተቀምጧል!",
+                });
                 return;
               }
             }
@@ -2729,42 +2888,12 @@ function initCustomizer(defaultCfg, getCfg, applyLiveConfig, suspenseCtrl) {
     edSaveApplyBtn.disabled = true;
     edSaveApplyBtn.textContent = "⏳ በማስቀመጥ ላይ...";
 
-    const updated = buildUpdatedConfig();
-
-    // If Supabase is connected and any memory still has a DataURL, upload to Cloud Storage too
-    if (getSbSettings(updated)) {
-      for (let i = 0; i < updated.memories.length; i++) {
-        const imgVal = updated.memories[i]?.image || "";
-        if (imgVal.startsWith("data:image")) {
-          try {
-            const res = await fetch(imgVal);
-            const blob = await res.blob();
-            const url = await cloudUploadFile(updated, blob, `photos/memory_${i + 1}.jpg`);
-            if (url) updated.memories[i].image = url;
-          } catch {
-            // Keep compressed DataURL
-          }
-        }
-      }
-    }
-
-    try {
-      localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore storage quota errors
-    }
-
-    const cloudOk = await cloudSaveConfig(updated);
-    applyLiveConfig(updated);
+    const ok = await persistCustomizerChanges({ closeAfter: true });
     edSaveApplyBtn.disabled = false;
     edSaveApplyBtn.textContent = origLabel;
-
-    if (getSbSettings(updated)) {
-      setCloudStatus(cloudOk ? "✅ ወደ Cloud Database እና Local ተቀምጧል!" : "⚠️ Local ተቀምጧል፣ Cloud ግን አልተቀመጠም።");
+    if (!ok) {
+      // Keep modal open so the user sees the exact Cloud DB status message
     }
-
-    closeModal();
-    launchConfetti(1);
   });
 
   edDownloadBtn.addEventListener("click", () => {
